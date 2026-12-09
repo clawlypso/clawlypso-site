@@ -1,0 +1,103 @@
+{
+ "contact": "https://www.instagram.com/",
+ "shipping": {
+  "label": "Livraison en Lettre Suivie",
+  "price": 4.9
+ },
+ "shapes": [
+  "Amande",
+  "Carré",
+  "Coffin",
+  "Stiletto"
+ ],
+ "lengths": [
+  "Court",
+  "Moyen",
+  "Long"
+ ],
+ "featured": "Noël",
+ "items": [
+  {
+   "id": "houx-noir",
+   "k": "set",
+   "n": "houx noir",
+   "p": 38,
+   "c": "Noël",
+   "s": "♠"
+  },
+  {
+   "id": "cerise-de-minuit",
+   "k": "set",
+   "n": "cerise de minuit",
+   "p": 34,
+   "c": "Noël",
+   "s": "♥"
+  },
+  {
+   "id": "sapin-gothique",
+   "k": "set",
+   "n": "sapin gothique",
+   "p": 46,
+   "c": "Noël",
+   "s": "♣"
+  },
+  {
+   "id": "neige-rouge",
+   "k": "set",
+   "n": "neige rouge",
+   "p": 42,
+   "c": "Noël",
+   "s": "♦"
+  },
+  {
+   "id": "dame-de-pique",
+   "k": "set",
+   "n": "dame de pique",
+   "p": 26,
+   "c": "",
+   "s": "♠"
+  },
+  {
+   "id": "velours-bordeaux",
+   "k": "set",
+   "n": "velours bordeaux",
+   "p": 32,
+   "c": "",
+   "s": "♦"
+  },
+  {
+   "id": "as-de-coeur",
+   "k": "set",
+   "n": "as de cœur",
+   "p": 38,
+   "c": "",
+   "s": "♥"
+  },
+  {
+   "id": "joker",
+   "k": "set",
+   "n": "joker",
+   "p": 0,
+   "c": "",
+   "s": "✦"
+  },
+  {
+   "id": "porte-cles-ongle",
+   "k": "acc",
+   "n": "porte-clés ongle",
+   "p": 12,
+   "c": "Porte-clés ongle",
+   "s": "♠",
+   "d": "Un ongle sculpté à la main, à accrocher partout."
+  },
+  {
+   "id": "sizing-kit",
+   "k": "acc",
+   "n": "sizing kit",
+   "p": 6,
+   "c": "Sizing kit",
+   "s": "♦",
+   "d": "Pour trouver tes tailles avant de commander ton set."
+  }
+ ]
+}
