@@ -84,11 +84,11 @@
   {
    "id": "porte-cles-ongle",
    "k": "acc",
-   "n": "porte-clés ongle",
+   "n": "porte-clés NFC",
    "p": 12,
-   "c": "Porte-clés ongle",
+   "c": "Porte-clés NFC",
    "s": "♠",
-   "d": "Un ongle sculpté à la main, à accrocher partout."
+   "d": "Un ongle sculpté à la main avec puce NFC intégrée, à accrocher partout."
   },
   {
    "id": "sizing-kit",

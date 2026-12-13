@@ -1,17 +1,20 @@
 /* Claw Lypso – serveur de la boutique (Cloudflare Pages, mode avancé).
-   Réglages à créer dans Cloudflare (voir le guide) :
+   Réglages à créer dans Cloudflare :
    - ORDERS : liaison vers un espace KV (stocke les commandes)
-   - SUMUP_API_KEY (secret) : ta clé d’accès SumUp
-   - SUMUP_MERCHANT_CODE : ton code marchand SumUp
+   - STRIPE_SECRET_KEY (secret) : clé secrète de test Stripe (sk_test_...)
+   - STRIPE_PUBLISHABLE_KEY : clé publique de test Stripe (pk_test_...)
+   - STRIPE_WEBHOOK_SECRET (secret) : secret de signature du webhook Stripe (whsec_...)
    - ADMIN_PASSWORD (secret) : mot de passe de la page /admin */
 
-const SUMUP = "https://api.sumup.com/v0.1/checkouts";
+const STRIPE_PI = "https://api.stripe.com/v1/payment_intents";
 const ID_RE = /^\d{13}-[0-9a-f]{8}$/;
+const WEBHOOK_TOLERANCE_SEC = 300;
 const bad = (m) => { throw { bad: m }; };
 const clean = (s, max) => String(s ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const eur = (n) => n.toFixed(2).replace(".", ",") + " €";
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
+const enc = new TextEncoder();
 
 export default {
   async fetch(req, env) {
@@ -19,6 +22,7 @@ export default {
     try {
       if (url.pathname === "/api/checkout" && req.method === "POST") return await checkout(req, env);
       if (url.pathname === "/api/confirm" && req.method === "POST") return await confirmPay(req, env);
+      if (url.pathname === "/api/webhook" && req.method === "POST") return await stripeWebhook(req, env);
       if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin(req, env, url);
     } catch (e) {
       if (e && e.bad) return json({ error: e.bad }, 400);
@@ -33,15 +37,46 @@ async function catalog(env, req) {
   return r.json();
 }
 
-async function sumupPaid(env, o) {
-  const r = await fetch(SUMUP + "/" + o.checkoutId, { headers: { Authorization: "Bearer " + env.SUMUP_API_KEY } });
+function isTestStripeConfig(env) {
+  return (
+    typeof env.STRIPE_SECRET_KEY === "string" &&
+    env.STRIPE_SECRET_KEY.startsWith("sk_test_") &&
+    typeof env.STRIPE_PUBLISHABLE_KEY === "string" &&
+    env.STRIPE_PUBLISHABLE_KEY.startsWith("pk_test_")
+  );
+}
+
+function validPaymentIntentForOrder(pi, o) {
+  const expectedCents = Math.round(Number(o.total) * 100);
+  return (
+    Boolean(pi) &&
+    pi.id === o.paymentIntentId &&
+    pi.status === "succeeded" &&
+    String(pi.currency || "").toLowerCase() === "eur" &&
+    Number(pi.amount_received) === expectedCents &&
+    Boolean(pi.metadata) &&
+    pi.metadata.order_id === o.id
+  );
+}
+
+async function stripePaid(env, o) {
+  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_SECRET_KEY.startsWith("sk_test_")) return false;
+  if (!o.paymentIntentId || !String(o.paymentIntentId).startsWith("pi_")) return false;
+  const r = await fetch(STRIPE_PI + "/" + encodeURIComponent(o.paymentIntentId), {
+    headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY },
+  });
   if (!r.ok) return false;
-  const c = await r.json();
-  return c.status === "PAID" && Number(c.amount) === Number(o.total) && c.checkout_reference === o.id;
+  const pi = await r.json();
+  return validPaymentIntentForOrder(pi, o);
 }
 
 async function checkout(req, env) {
-  if (!env.ORDERS || !env.SUMUP_API_KEY || !env.SUMUP_MERCHANT_CODE) bad("La boutique n’est pas encore configurée.");
+  if (!env.ORDERS || !env.STRIPE_SECRET_KEY || !env.STRIPE_PUBLISHABLE_KEY) {
+    bad("La boutique n’est pas encore configurée.");
+  }
+  if (!isTestStripeConfig(env)) {
+    bad("Seules les clés de test Stripe sont autorisées pour le moment.");
+  }
   let b;
   try { b = await req.json(); } catch { bad("Requête invalide."); }
   const cat = await catalog(env, req);
@@ -84,38 +119,123 @@ async function checkout(req, env) {
 
   const ship = Number(cat.shipping.price) || 0;
   const total = Math.round((sub + ship) * 100) / 100;
+  const amountCents = Math.round(total * 100);
+  if (amountCents <= 0) bad("Montant invalide.");
+
   const rev = String(9999999999999 - Date.now()).padStart(13, "0"); // les commandes récentes apparaissent en premier
   const id = rev + "-" + crypto.randomUUID().slice(0, 8);
 
-  const r = await fetch(SUMUP, {
+  const form = new URLSearchParams();
+  form.set("amount", String(amountCents));
+  form.set("currency", "eur");
+  form.set("payment_method_types[0]", "card");
+  form.set("receipt_email", customer.email);
+  form.set("description", "Claw Lypso – commande " + id.slice(-8).toUpperCase());
+  form.set("metadata[order_id]", id);
+
+  const r = await fetch(STRIPE_PI, {
     method: "POST",
-    headers: { Authorization: "Bearer " + env.SUMUP_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      checkout_reference: id, amount: total, currency: "EUR",
-      merchant_code: env.SUMUP_MERCHANT_CODE, description: "Claw Lypso – commande " + id.slice(-8).toUpperCase(),
-    }),
+    headers: {
+      Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
+      "Content-Type": "application/x-www-form-urlencoded",
+      "Idempotency-Key": "checkout-" + id,
+    },
+    body: form.toString(),
   });
   if (!r.ok) return json({ error: "Le paiement est indisponible pour le moment." }, 502);
-  const sc = await r.json();
+  const pi = await r.json();
+  if (!pi.id || !pi.client_secret) return json({ error: "Le paiement est indisponible pour le moment." }, 502);
 
   await env.ORDERS.put("order:" + id, JSON.stringify({
-    id, created: new Date().toISOString(), status: "pending", checkoutId: sc.id, total, sub, ship, customer, items,
+    id, created: new Date().toISOString(), status: "pending", paymentIntentId: pi.id, amountCents, total, sub, ship, customer, items,
   }));
-  return json({ orderId: id, checkoutId: sc.id, total });
+  return json({ orderId: id, clientSecret: pi.client_secret, publishableKey: env.STRIPE_PUBLISHABLE_KEY, total });
 }
 
 async function confirmPay(req, env) {
+  if (!env.ORDERS || !env.STRIPE_SECRET_KEY) bad("La boutique n’est pas encore configurée.");
+  if (!env.STRIPE_SECRET_KEY.startsWith("sk_test_")) bad("Seules les clés de test Stripe sont autorisées pour le moment.");
   const b = await req.json().catch(() => ({}));
   if (!ID_RE.test(b.orderId || "")) bad("Commande invalide.");
   const raw = await env.ORDERS.get("order:" + b.orderId);
   if (!raw) return json({ error: "Commande introuvable." }, 404);
   const o = JSON.parse(raw);
-  if (o.status === "pending" && (await sumupPaid(env, o))) {
+  if (o.status === "pending" && (await stripePaid(env, o))) {
     o.status = "paid";
     o.paidAt = new Date().toISOString();
     await env.ORDERS.put("order:" + o.id, JSON.stringify(o));
   }
   return json({ paid: o.status !== "pending" });
+}
+
+function timingSafeHexEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length || a.length === 0) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+async function verifyStripeSignature(payload, sigHeader, secret) {
+  if (!sigHeader || !secret) return false;
+  const parts = String(sigHeader).split(",").map((s) => s.trim());
+  let timestamp = "";
+  const v1Sigs = [];
+  for (const part of parts) {
+    const eq = part.indexOf("=");
+    if (eq < 1) continue;
+    const k = part.slice(0, eq);
+    const v = part.slice(eq + 1);
+    if (k === "t" && !timestamp) timestamp = v;
+    else if (k === "v1" && /^[0-9a-f]{64}$/i.test(v)) v1Sigs.push(v.toLowerCase());
+  }
+  if (!/^\d+$/.test(timestamp) || !v1Sigs.length) return false;
+  const ts = Number(timestamp);
+  const now = Math.floor(Date.now() / 1000);
+  if (Math.abs(now - ts) > WEBHOOK_TOLERANCE_SEC) return false;
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const mac = await crypto.subtle.sign("HMAC", key, enc.encode(timestamp + "." + payload));
+  const expectedHex = Array.from(new Uint8Array(mac)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return v1Sigs.some((sig) => timingSafeHexEqual(sig, expectedHex));
+}
+
+async function stripeWebhook(req, env) {
+  if (!env.ORDERS || !env.STRIPE_WEBHOOK_SECRET) {
+    return json({ error: "Webhook non configuré." }, 500);
+  }
+  const rawBody = await req.text();
+  const sigHeader = req.headers.get("stripe-signature") || "";
+  const valid = await verifyStripeSignature(rawBody, sigHeader, env.STRIPE_WEBHOOK_SECRET);
+  if (!valid) return json({ error: "Signature invalide." }, 400);
+
+  let event;
+  try { event = JSON.parse(rawBody); } catch { return json({ error: "Payload invalide." }, 400); }
+
+  if (event && event.type === "payment_intent.succeeded") {
+    const pi = event.data && event.data.object;
+    if (pi && pi.livemode === true) {
+      return json({ error: "Mode test uniquement." }, 400);
+    }
+    const orderId = pi && pi.metadata && pi.metadata.order_id;
+    if (ID_RE.test(orderId || "")) {
+      const rawOrder = await env.ORDERS.get("order:" + orderId);
+      if (rawOrder) {
+        const o = JSON.parse(rawOrder);
+        if (o.status === "pending" && validPaymentIntentForOrder(pi, o)) {
+          o.status = "paid";
+          o.paidAt = new Date().toISOString();
+          await env.ORDERS.put("order:" + o.id, JSON.stringify(o));
+        }
+      }
+    }
+  }
+  return json({ received: true });
 }
 
 function authed(req, env) {
@@ -161,9 +281,9 @@ async function admin(req, env, url) {
     const raw = await env.ORDERS.get(k.name);
     if (!raw) continue;
     const o = JSON.parse(raw);
-    if (o.status === "pending" && checks < 8) { // paiement validé mais page fermée ? on revérifie chez SumUp
+    if (o.status === "pending" && checks < 8) { // paiement validé mais page fermée ? on revérifie chez Stripe
       checks++;
-      if (await sumupPaid(env, o)) { o.status = "paid"; o.paidAt = new Date().toISOString(); await env.ORDERS.put(k.name, JSON.stringify(o)); }
+      if (await stripePaid(env, o)) { o.status = "paid"; o.paidAt = new Date().toISOString(); await env.ORDERS.put(k.name, JSON.stringify(o)); }
     }
     orders.push(o);
   }
