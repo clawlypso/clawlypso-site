@@ -9,5 +9,11 @@
       "/api/*",
       "/admin*"
     ]
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "ORDERS",
+      "id": "8bdde36e41734f888fb8aa6841a30a7e"
+    }
+  ]
 }
