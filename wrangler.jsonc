@@ -15,5 +15,8 @@
       "binding": "ORDERS",
       "id": "8bdde36e41734f888fb8aa6841a30a7e"
     }
-  ]
+  ],
+  "vars": {
+    "STRIPE_PUBLISHABLE_KEY": "pk_test_51UlfQpQ2hi30hgNUIV9D1mjlcDmHTccdqo4g5S8SHrDVI5oCYdamPw9X0Ifv9N2h7UxiPaiYqBWnzV7uCgR9lJJo00dqHZQHKN"
+  }
 }
