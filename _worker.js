@@ -128,7 +128,7 @@ async function checkout(req, env) {
   const form = new URLSearchParams();
   form.set("amount", String(amountCents));
   form.set("currency", "eur");
-  form.set("payment_method_types[0]", "card");
+  form.set("automatic_payment_methods[enabled]", "true");
   form.set("receipt_email", customer.email);
   form.set("description", "Claw Lypso – commande " + id.slice(-8).toUpperCase());
   form.set("metadata[order_id]", id);
@@ -136,13 +136,17 @@ async function checkout(req, env) {
   const r = await fetch(STRIPE_PI, {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
+      Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim(),
       "Content-Type": "application/x-www-form-urlencoded",
       "Idempotency-Key": "checkout-" + id,
     },
     body: form.toString(),
   });
-  if (!r.ok) return json({ error: "Le paiement est indisponible pour le moment." }, 502);
+  if (!r.ok) {
+    const errText = await r.text().catch(() => "");
+    console.error("Stripe PaymentIntent error", r.status, errText);
+    return json({ error: "Le paiement est indisponible pour le moment." }, 502);
+  }
   const pi = await r.json();
   if (!pi.id || !pi.client_secret) return json({ error: "Le paiement est indisponible pour le moment." }, 502);
 

@@ -304,7 +304,7 @@ app.post("/api/checkout", async (req, res) => {
     const form = new URLSearchParams();
     form.set("amount", String(amountCents));
     form.set("currency", "eur");
-    form.set("payment_method_types[0]", "card");
+    form.set("automatic_payment_methods[enabled]", "true");
     form.set("receipt_email", customer.email);
     form.set("description", "Claw Lypso – commande " + id.slice(-8).toUpperCase());
     form.set("metadata[order_id]", id);
@@ -312,13 +312,15 @@ app.post("/api/checkout", async (req, res) => {
     const r = await fetch(STRIPE_PI, {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
+        Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim(),
         "Content-Type": "application/x-www-form-urlencoded",
         "Idempotency-Key": "checkout-" + id,
       },
       body: form.toString(),
     });
     if (!r.ok) {
+      const errText = await r.text().catch(() => "");
+      console.error("Stripe PaymentIntent error", r.status, errText);
       return res
         .status(502)
         .set("Cache-Control", "no-store")
