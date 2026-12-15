@@ -4,9 +4,14 @@
    - STRIPE_SECRET_KEY (secret) : clé secrète de test Stripe (sk_test_...)
    - STRIPE_PUBLISHABLE_KEY : clé publique de test Stripe (pk_test_...)
    - STRIPE_WEBHOOK_SECRET (secret) : secret de signature du webhook Stripe (whsec_...)
-   - ADMIN_PASSWORD (secret) : mot de passe de la page /admin */
+   - ADMIN_PASSWORD (secret) : mot de passe de la page /admin
+   - RESEND_API_KEY (secret) : clé API Resend pour les e-mails de commande */
 
 const STRIPE_PI = "https://api.stripe.com/v1/payment_intents";
+const RESEND_API = "https://api.resend.com/emails";
+const EMAIL_FROM = "Clawlypso <commandes@clawlypso.fr>";
+const ADMIN_EMAIL = "clawlypso@gmail.com";
+const MAX_PERM_EMAIL_ATTEMPTS = 3;
 const ID_RE = /^\d{13}-[0-9a-f]{8}$/;
 const WEBHOOK_TOLERANCE_SEC = 300;
 const bad = (m) => { throw { bad: m }; };
@@ -15,6 +20,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const eur = (n) => n.toFixed(2).replace(".", ",") + " €";
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const enc = new TextEncoder();
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export default {
   async fetch(req, env) {
@@ -165,9 +171,9 @@ async function confirmPay(req, env) {
   if (!raw) return json({ error: "Commande introuvable." }, 404);
   const o = JSON.parse(raw);
   if (o.status === "pending" && (await stripePaid(env, o))) {
-    o.status = "paid";
-    o.paidAt = new Date().toISOString();
-    await env.ORDERS.put("order:" + o.id, JSON.stringify(o));
+    await markOrderPaid(env, o);
+  } else if (o.status === "paid" && o.emailPending === true) {
+    await sendOrderEmails(env, o);
   }
   return json({ paid: o.status !== "pending" });
 }
@@ -232,14 +238,368 @@ async function stripeWebhook(req, env) {
       if (rawOrder) {
         const o = JSON.parse(rawOrder);
         if (o.status === "pending" && validPaymentIntentForOrder(pi, o)) {
-          o.status = "paid";
-          o.paidAt = new Date().toISOString();
-          await env.ORDERS.put("order:" + o.id, JSON.stringify(o));
+          await markOrderPaid(env, o);
+        } else if (o.status === "paid" && o.emailPending === true && validPaymentIntentForOrder(pi, o)) {
+          await sendOrderEmails(env, o);
         }
       }
     }
   }
   return json({ received: true });
+}
+
+function orderCode(o) {
+  return String(o.id || "").slice(-8).toUpperCase();
+}
+
+function formatDeliveryBlock(o) {
+  const c = o.customer || {};
+  const isPickup = o.deliveryMode === "pickup";
+  const hasAddress = Boolean(c.address || c.zip || c.city || c.country);
+  if (isPickup) {
+    return {
+      modeLabel: "Retrait sur place",
+      hasAddress: false,
+      html: "<p><b>Mode de remise :</b> Retrait sur place</p>",
+      text: "Mode de remise : Retrait sur place",
+    };
+  }
+  const shipLabel = o.shippingLabel || "Livraison en Lettre Suivie";
+  const addressHtml = hasAddress
+    ? `<p><b>${esc(c.name || "")}</b><br>${esc(c.address || "")}<br>${esc(c.zip || "")} ${esc(c.city || "")}, ${esc(c.country || "")}${c.phone ? "<br>Tél. : " + esc(c.phone) : ""}</p>`
+    : "<p>Adresse non renseignée.</p>";
+  const addressText = hasAddress
+    ? `${c.name || ""}\n${c.address || ""}\n${c.zip || ""} ${c.city || ""}, ${c.country || ""}${c.phone ? "\nTél. : " + c.phone : ""}`
+    : "Adresse non renseignée.";
+  return {
+    modeLabel: shipLabel,
+    hasAddress,
+    html: `<p><b>Mode de livraison :</b> ${esc(shipLabel)}</p>${addressHtml}`,
+    text: `Mode de livraison : ${shipLabel}\n${addressText}`,
+  };
+}
+
+function buildOrderEmails(env, o) {
+  const code = orderCode(o);
+  const c = o.customer || {};
+  const items = Array.isArray(o.items) ? o.items : [];
+  const createdFr = new Date(o.created || Date.now()).toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
+  const delivery = formatDeliveryBlock(o);
+  const isTest = typeof env.STRIPE_SECRET_KEY === "string" && env.STRIPE_SECRET_KEY.startsWith("sk_test_");
+
+  const itemsHtml = items.map((it) => {
+    const qty = Number(it.qty) > 0 ? Number(it.qty) : 1;
+    const unitPrice = Number(it.p) || 0;
+    const lineTotal = unitPrice * qty;
+    const details = lines(it).map(esc).join("<br>");
+    return `<div style="background:#f6f3f3;padding:10px 12px;margin:8px 0;border-left:3px solid #6d0f23">
+      <div><b>${esc(it.n)}</b> · Qté : ${qty} · Prix unitaire : ${esc(eur(unitPrice))} · Total ligne : <b>${esc(eur(lineTotal))}</b></div>
+      <div style="margin-top:4px;font-size:14px;color:#333">${details}</div>
+    </div>`;
+  }).join("");
+
+  const itemsText = items.map((it) => {
+    const qty = Number(it.qty) > 0 ? Number(it.qty) : 1;
+    const unitPrice = Number(it.p) || 0;
+    const lineTotal = unitPrice * qty;
+    return `- ${it.n} | Qté : ${qty} | Prix unitaire : ${eur(unitPrice)} | Total : ${eur(lineTotal)}\n  ` + lines(it).join("\n  ");
+  }).join("\n\n");
+
+  const totalsHtml = `
+    <p style="margin:12px 0 4px">Sous-total : <b>${esc(eur(Number(o.sub) || 0))}</b></p>
+    <p style="margin:4px 0">${esc(delivery.modeLabel)} : <b>${esc(eur(Number(o.ship) || 0))}</b></p>
+    <p style="margin:8px 0 0;font-size:16px">Total payé : <b>${esc(eur(Number(o.total) || 0))}</b></p>`;
+
+  const totalsText = [
+    `Sous-total : ${eur(Number(o.sub) || 0)}`,
+    `${delivery.modeLabel} : ${eur(Number(o.ship) || 0)}`,
+    `Total payé : ${eur(Number(o.total) || 0)}`,
+  ].join("\n");
+
+  const customerDeliveryHtml = delivery.hasAddress
+    ? `<h3 style="font-size:15px;margin:18px 0 6px">Adresse de livraison</h3>${delivery.html}`
+    : (o.deliveryMode === "pickup" ? `<h3 style="font-size:15px;margin:18px 0 6px">Remise</h3>${delivery.html}` : "");
+  const customerDeliveryText = delivery.hasAddress
+    ? `\nAdresse de livraison :\n${delivery.text}\n`
+    : (o.deliveryMode === "pickup" ? `\n${delivery.text}\n` : "");
+
+  const customerPayload = {
+    from: EMAIL_FROM,
+    to: [c.email],
+    reply_to: ADMIN_EMAIL,
+    subject: `Confirmation de ta commande Clawlypso #${code}`,
+    html: `<!DOCTYPE html><html lang="fr"><body style="font-family:system-ui,-apple-system,sans-serif;color:#111;max-width:620px;margin:0 auto;padding:20px;line-height:1.55">
+      <h1 style="font-size:22px;margin:0 0 12px">Merci pour ta commande chez Clawlypso !</h1>
+      <p>Bonjour ${esc(c.name || "")},</p>
+      <p>Ton paiement est bien confirmé. Toute l’équipe de <b>Clawlypso</b> te remercie pour ta confiance : tes press-on nails vont être préparés à la main avec le plus grand soin.</p>
+      <p><b>Numéro de commande :</b> #${esc(code)}<br><b>Date :</b> ${esc(createdFr)}</p>
+      <h3 style="font-size:15px;margin:18px 0 6px">Récapitulatif de ta commande</h3>
+      ${itemsHtml}
+      ${totalsHtml}
+      ${customerDeliveryHtml}
+      <p style="margin-top:20px">Si tu as choisi le sizing kit offert ou si tu as la moindre question, réponds simplement à cet e-mail ou écris-moi à <a href="mailto:${ADMIN_EMAIL}">${ADMIN_EMAIL}</a>.</p>
+      <p style="margin-top:16px">À très vite,<br><b>Clawlypso</b></p>
+    </body></html>`,
+    text: [
+      `Merci pour ta commande chez Clawlypso !`,
+      ``,
+      `Bonjour ${c.name || ""},`,
+      `Ton paiement est bien confirmé. Tes press-on nails Clawlypso vont être préparés à la main avec le plus grand soin.`,
+      ``,
+      `Numéro de commande : #${code}`,
+      `Date : ${createdFr}`,
+      ``,
+      `Récapitulatif de ta commande :`,
+      itemsText,
+      ``,
+      totalsText,
+      customerDeliveryText,
+      `Si tu as la moindre question, réponds à cet e-mail ou écris à ${ADMIN_EMAIL}.`,
+      ``,
+      `À très vite,`,
+      `Clawlypso`,
+    ].join("\n"),
+  };
+
+  const adminPayload = {
+    from: EMAIL_FROM,
+    to: [ADMIN_EMAIL],
+    reply_to: c.email,
+    subject: `Nouvelle commande payée #${code} – ${c.name || "Cliente"} (${eur(Number(o.total) || 0)})`,
+    html: `<!DOCTYPE html><html lang="fr"><body style="font-family:system-ui,-apple-system,sans-serif;color:#111;max-width:620px;margin:0 auto;padding:20px;line-height:1.55">
+      <h1 style="font-size:20px;margin:0 0 10px">Nouvelle commande payée #${esc(code)}</h1>
+      ${isTest ? `<p style="background:#fff3cd;border:1px solid #ffe69c;padding:8px 10px;font-size:13px"><b>Mode test Stripe :</b> paiement de test (aucun débit réel).</p>` : ""}
+      <p><b>Date :</b> ${esc(createdFr)}<br><b>Montant payé :</b> ${esc(eur(Number(o.total) || 0))}</p>
+      <h3 style="font-size:15px;margin:16px 0 6px">Coordonnées de la cliente</h3>
+      <p><b>${esc(c.name || "")}</b><br>E-mail : ${esc(c.email || "")}${c.phone ? "<br>Téléphone : " + esc(c.phone) : ""}</p>
+      <h3 style="font-size:15px;margin:16px 0 6px">Livraison ou retrait</h3>
+      ${delivery.html}
+      <h3 style="font-size:15px;margin:16px 0 6px">Détail des produits</h3>
+      ${itemsHtml}
+      ${totalsHtml}
+    </body></html>`,
+    text: [
+      `Nouvelle commande payée #${code}`,
+      isTest ? `[MODE TEST STRIPE - paiement de test]` : "",
+      `Date : ${createdFr}`,
+      `Montant payé : ${eur(Number(o.total) || 0)}`,
+      ``,
+      `Coordonnées de la cliente :`,
+      `Nom : ${c.name || ""}`,
+      `E-mail : ${c.email || ""}`,
+      c.phone ? `Téléphone : ${c.phone}` : "",
+      ``,
+      `Livraison ou retrait :`,
+      delivery.text,
+      ``,
+      `Détail des produits :`,
+      itemsText,
+      ``,
+      totalsText,
+    ].filter(Boolean).join("\n"),
+  };
+
+  return { customerPayload, adminPayload };
+}
+
+function emailKeys(kind) {
+  return kind === "customer"
+    ? {
+        sentAt: "customerEmailSentAt",
+        permErrors: "customerEmailPermErrors",
+        failedAt: "customerEmailFailedAt",
+        lastError: "customerEmailError",
+      }
+    : {
+        sentAt: "adminEmailSentAt",
+        permErrors: "adminEmailPermErrors",
+        failedAt: "adminEmailFailedAt",
+        lastError: "adminEmailError",
+      };
+}
+
+function isEmailFinished(o, kind) {
+  const k = emailKeys(kind);
+  return Boolean(o[k.sentAt] || o[k.failedAt]);
+}
+
+function isRetryableResendStatus(status) {
+  return status === 409 || status === 429 || status >= 500;
+}
+
+function isPermanentResendStatus(status) {
+  return status >= 400 && status < 500 && status !== 401 && status !== 403 && status !== 409 && status !== 429;
+}
+
+function formatResendErr(status, errText) {
+  const msg = clean(errText, 140);
+  return status ? `HTTP ${status}${msg ? " : " + msg : ""}` : (msg || "Erreur réseau");
+}
+
+async function recordOrderEmailSent(env, orderId, kind, sentAt) {
+  const raw = await env.ORDERS.get("order:" + orderId);
+  if (!raw) return null;
+  const latest = JSON.parse(raw);
+  const k = emailKeys(kind);
+  if (!latest[k.sentAt]) {
+    latest[k.sentAt] = sentAt;
+  }
+  delete latest[k.permErrors];
+  delete latest[k.failedAt];
+  delete latest[k.lastError];
+  latest.emailsSent = Boolean(latest.customerEmailSentAt && latest.adminEmailSentAt);
+  if (isEmailFinished(latest, "customer") && isEmailFinished(latest, "admin")) {
+    delete latest.emailPending;
+  } else {
+    latest.emailPending = true;
+  }
+  await env.ORDERS.put("order:" + orderId, JSON.stringify(latest));
+  return latest;
+}
+
+async function recordOrderEmailFailure(env, orderId, kind, errorMsg, isPermanent) {
+  const raw = await env.ORDERS.get("order:" + orderId);
+  if (!raw) return null;
+  const latest = JSON.parse(raw);
+  const k = emailKeys(kind);
+  if (latest[k.sentAt]) {
+    return latest;
+  }
+  latest[k.lastError] = clean(errorMsg, 180);
+  if (isPermanent) {
+    const count = (Number(latest[k.permErrors]) || 0) + 1;
+    latest[k.permErrors] = count;
+    if (count >= MAX_PERM_EMAIL_ATTEMPTS && !latest[k.failedAt]) {
+      latest[k.failedAt] = new Date().toISOString();
+    }
+  }
+  latest.emailsSent = Boolean(latest.customerEmailSentAt && latest.adminEmailSentAt);
+  if (isEmailFinished(latest, "customer") && isEmailFinished(latest, "admin")) {
+    delete latest.emailPending;
+  } else {
+    latest.emailPending = true;
+  }
+  await env.ORDERS.put("order:" + orderId, JSON.stringify(latest));
+  return latest;
+}
+
+async function sendSingleOrderEmail(env, o, kind, payload) {
+  const k = emailKeys(kind);
+  if (o[k.sentAt]) return true;
+  if (o[k.failedAt]) return false;
+
+  const apiKey = typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
+  if (!apiKey) return false;
+
+  const idempotencyKey = "order-" + o.id + "-" + kind;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) {
+      await sleep(600);
+      const rawLatest = await env.ORDERS.get("order:" + o.id);
+      if (rawLatest) {
+        const latest = JSON.parse(rawLatest);
+        if (latest[k.sentAt]) {
+          Object.assign(o, latest);
+          return true;
+        }
+        if (latest[k.failedAt]) {
+          Object.assign(o, latest);
+          return false;
+        }
+      }
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      const r = await fetch(RESEND_API, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + apiKey,
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      if (r.ok) {
+        await r.text().catch(() => "");
+        const updated = await recordOrderEmailSent(env, o.id, kind, new Date().toISOString());
+        if (updated) Object.assign(o, updated);
+        return true;
+      }
+
+      const errText = await r.text().catch(() => "");
+      console.error("Resend email error", kind, o.id, r.status, errText);
+      const retryable = isRetryableResendStatus(r.status);
+      if (attempt === 0 && retryable) {
+        continue;
+      }
+      const isPermanent = isPermanentResendStatus(r.status);
+      const updated = await recordOrderEmailFailure(env, o.id, kind, formatResendErr(r.status, errText), isPermanent);
+      if (updated) Object.assign(o, updated);
+      return false;
+    } catch (err) {
+      const msg = err && err.message ? err.message : String(err);
+      console.error("Resend fetch error", kind, o.id, msg);
+      if (attempt === 0) continue;
+      const updated = await recordOrderEmailFailure(env, o.id, kind, formatResendErr(0, msg), false);
+      if (updated) Object.assign(o, updated);
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return false;
+}
+
+async function sendOrderEmails(env, o) {
+  if (!o || o.status !== "paid" || o.emailPending !== true) return;
+  if (isEmailFinished(o, "customer") && isEmailFinished(o, "admin")) return;
+  const { customerPayload, adminPayload } = buildOrderEmails(env, o);
+  await sendSingleOrderEmail(env, o, "customer", customerPayload);
+  await sendSingleOrderEmail(env, o, "admin", adminPayload);
+}
+
+async function markOrderPaid(env, o) {
+  const rawLatest = await env.ORDERS.get("order:" + o.id);
+  const latest = rawLatest ? JSON.parse(rawLatest) : o;
+  if (latest.status === "pending") {
+    latest.status = "paid";
+    latest.paidAt = new Date().toISOString();
+    latest.emailPending = true;
+    await env.ORDERS.put("order:" + latest.id, JSON.stringify(latest));
+  }
+  Object.assign(o, latest);
+  if (o.status === "paid" && o.emailPending === true) {
+    await sendOrderEmails(env, o);
+  }
+}
+
+function adminEmailNotice(o) {
+  const perm = [];
+  const wait = [];
+  if (o.customerEmailFailedAt) {
+    perm.push("cliente" + (o.customerEmailError ? " (" + o.customerEmailError + ")" : ""));
+  } else if (o.status === "paid" && o.emailPending === true && !o.customerEmailSentAt) {
+    const tries = Number(o.customerEmailPermErrors) || 0;
+    wait.push("cliente" + (tries ? ` (${tries}/${MAX_PERM_EMAIL_ATTEMPTS})` : "") + (o.customerEmailError ? " (" + o.customerEmailError + ")" : ""));
+  }
+  if (o.adminEmailFailedAt) {
+    perm.push("admin" + (o.adminEmailError ? " (" + o.adminEmailError + ")" : ""));
+  } else if (o.status === "paid" && o.emailPending === true && !o.adminEmailSentAt) {
+    const tries = Number(o.adminEmailPermErrors) || 0;
+    wait.push("admin" + (tries ? ` (${tries}/${MAX_PERM_EMAIL_ATTEMPTS})` : "") + (o.adminEmailError ? " (" + o.adminEmailError + ")" : ""));
+  }
+  const out = [];
+  if (perm.length) {
+    out.push(`<p class="em em-err"><b>E-mail non envoyé (échec définitif) :</b> ${perm.map(esc).join(" · ")}</p>`);
+  }
+  if (wait.length) {
+    out.push(`<p class="em em-warn"><b>E-mail en attente de renvoi :</b> ${wait.map(esc).join(" · ")}</p>`);
+  }
+  return out.join("");
 }
 
 function authed(req, env) {
@@ -287,7 +647,10 @@ async function admin(req, env, url) {
     const o = JSON.parse(raw);
     if (o.status === "pending" && checks < 8) { // paiement validé mais page fermée ? on revérifie chez Stripe
       checks++;
-      if (await stripePaid(env, o)) { o.status = "paid"; o.paidAt = new Date().toISOString(); await env.ORDERS.put(k.name, JSON.stringify(o)); }
+      if (await stripePaid(env, o)) { await markOrderPaid(env, o); }
+    } else if (o.status === "paid" && o.emailPending === true && checks < 8) {
+      checks++;
+      await sendOrderEmails(env, o);
     }
     orders.push(o);
   }
@@ -295,12 +658,13 @@ async function admin(req, env, url) {
   const cards = orders.map((o) => `<section class="o ${o.status}">
 <h2>#${esc(o.id.slice(-8).toUpperCase())} · ${esc(label[o.status] || o.status)}</h2>
 <p class="d">${esc(new Date(o.created).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }))} · total ${eur(o.total)} (dont livraison ${eur(o.ship)})</p>
+${adminEmailNotice(o)}
 <p><b>${esc(o.customer.name)}</b><br>${esc(o.customer.address)}<br>${esc(o.customer.zip)} ${esc(o.customer.city)}, ${esc(o.customer.country)}<br>${esc(o.customer.email)}${o.customer.phone ? " · " + esc(o.customer.phone) : ""}</p>
 ${o.items.map((it) => `<div class="it"><b>${esc(it.n)}</b> – ${eur(it.p)}<br>${lines(it).map(esc).join("<br>")}</div>`).join("")}
 ${o.status === "paid" ? `<form method="post" action="/admin/ship"><input type="hidden" name="id" value="${esc(o.id)}"><button>Marquer comme expédiée</button></form>` : ""}
 </section>`).join("") || "<p>Aucune commande pour l’instant.</p>";
 
   return new Response(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Commandes – Claw Lypso</title>
-<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}.o{border:1px solid #ddd;padding:14px;margin:14px 0}.o.paid{border:2px solid #6d0f23}.o.shipped{opacity:.6}.o.pending{background:#faf5f5}h2{font-size:16px;margin:0}.d{color:#666;font-size:14px}.it{background:#f6f3f3;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}button{padding:10px 14px;background:#000;color:#fff;border:0;cursor:pointer}</style></head>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}.o{border:1px solid #ddd;padding:14px;margin:14px 0}.o.paid{border:2px solid #6d0f23}.o.shipped{opacity:.6}.o.pending{background:#faf5f5}h2{font-size:16px;margin:0}.d{color:#666;font-size:14px}.it{background:#f6f3f3;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}.em{padding:8px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.em-err{background:#fdecea;border-left:3px solid #9e1b32;color:#6d0f23}.em-warn{background:#fff8e1;border-left:3px solid #b26a00;color:#6d4100}button{padding:10px 14px;background:#000;color:#fff;border:0;cursor:pointer}</style></head>
 <body><h1>Commandes (les 25 dernières)</h1>${cards}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 }
