@@ -64,7 +64,17 @@ function getEnv() {
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET || "",
     ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || "",
     RESEND_API_KEY: process.env.RESEND_API_KEY || "",
+    APP_ENV: process.env.APP_ENV || "",
+    EMAILS_DISABLED: process.env.EMAILS_DISABLED || "",
   };
+}
+
+function isStagingEnv(env) {
+  return String(env?.APP_ENV || "").trim().toLowerCase() === "staging";
+}
+
+function areEmailsDisabled(env) {
+  return isStagingEnv(env) || String(env?.EMAILS_DISABLED || "").trim().toLowerCase() === "true";
 }
 
 function isTestStripeConfig(env) {
@@ -137,6 +147,11 @@ function verifyStripeSignatureNode(rawBodyBuffer, sigHeader, secret) {
     const sigBuf = Buffer.from(sig, "utf8");
     return sigBuf.length === expectedBuf.length && crypto.timingSafeEqual(sigBuf, expectedBuf);
   });
+}
+
+function timingSafeHexEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length === 0 || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
 }
 
 function authed(req, env) {
@@ -419,6 +434,8 @@ async function sendSingleOrderEmail(env, o, kind, payload) {
   if (o[k.sentAt]) return true;
   if (o[k.failedAt]) return false;
 
+  if (areEmailsDisabled(env)) return false;
+
   const apiKey = typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
   if (!apiKey) return false;
 
@@ -486,6 +503,7 @@ async function sendSingleOrderEmail(env, o, kind, payload) {
 }
 
 async function sendOrderEmails(env, o) {
+  if (areEmailsDisabled(env)) return;
   if (!o || o.status !== "paid" || o.emailPending !== true) return;
   if (isEmailFinished(o, "customer") && isEmailFinished(o, "admin")) return;
   const { customerPayload, adminPayload } = buildOrderEmails(env, o);
@@ -612,12 +630,20 @@ app.post("/api/checkout", async (req, res) => {
     const items = [];
     let sub = 0;
     for (const it of b.items) {
+      if (!it || typeof it !== "object") bad("Produit invalide.");
       const p = cat.items.find((x) => x.id === it.id);
       if (!p || !p.p) bad("Produit introuvable.");
       const line = { id: p.id, n: p.n, p: p.p, k: p.k };
       if (p.k === "set") {
         if (!cat.shapes.includes(it.shape) || !cat.lengths.includes(it.len)) {
           bad("Forme ou longueur invalide.");
+        }
+        const allowedLengths =
+          cat.shapeLengths && Array.isArray(cat.shapeLengths[it.shape])
+            ? cat.shapeLengths[it.shape]
+            : cat.lengths;
+        if (!allowedLengths.includes(it.len)) {
+          bad("Longueur invalide pour cette forme.");
         }
         line.shape = it.shape;
         line.len = it.len;
@@ -667,15 +693,185 @@ app.post("/api/checkout", async (req, res) => {
     const amountCents = Math.round(total * 100);
     if (amountCents <= 0) bad("Montant invalide.");
 
+    const cgvAcceptedAt = new Date().toISOString();
+    const stripeHeaders = {
+      Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim(),
+      "Content-Type": "application/x-www-form-urlencoded",
+    };
+
+    const existingOrderId = typeof b.existingOrderId === "string" ? b.existingOrderId.trim() : "";
+    const existingCheckoutToken = typeof b.existingCheckoutToken === "string" ? b.existingCheckoutToken.trim() : "";
+    if (ID_RE.test(existingOrderId) && existingCheckoutToken.length >= 32) {
+      const rawExisting = await env.ORDERS.get("order:" + existingOrderId);
+      if (rawExisting) {
+        let existing = null;
+        try { existing = JSON.parse(rawExisting); } catch { existing = null; }
+        const tokenMatches =
+          existing &&
+          typeof existing.checkoutToken === "string" &&
+          existing.checkoutToken.length >= 32 &&
+          timingSafeHexEqual(existing.checkoutToken, existingCheckoutToken);
+        if (tokenMatches && existing.status === "pending" && existing.paymentIntentId && String(existing.paymentIntentId).startsWith("pi_")) {
+          const piGet = await fetch(STRIPE_PI + "/" + encodeURIComponent(existing.paymentIntentId), {
+            headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim() },
+          });
+          if (piGet.ok) {
+            const livePi = await piGet.json();
+            if (
+              livePi &&
+              livePi.id === existing.paymentIntentId &&
+              livePi.livemode !== true &&
+              String(livePi.currency || "").toLowerCase() === "eur" &&
+              livePi.metadata &&
+              livePi.metadata.order_id === existing.id
+            ) {
+              if (livePi.status === "succeeded" || livePi.status === "processing") {
+                if (livePi.status === "succeeded" && validPaymentIntentForOrder(livePi, existing)) {
+                  await markOrderPaid(env, existing);
+                }
+                return res
+                  .status(409)
+                  .set("Cache-Control", "no-store")
+                  .json({ error: "Ta commande précédente est déjà payée ou en cours de traitement. Actualise la page pour éviter un double paiement." });
+              }
+              if (livePi.status === "requires_payment_method") {
+                const upd = new URLSearchParams();
+                upd.set("amount", String(amountCents));
+                if (!areEmailsDisabled(env)) upd.set("receipt_email", customer.email);
+                upd.set("metadata[cgv_version]", CURRENT_CGV_VERSION);
+                upd.set("metadata[cgv_accepted_at]", cgvAcceptedAt);
+                const piUpd = await fetch(STRIPE_PI + "/" + encodeURIComponent(existing.paymentIntentId), {
+                  method: "POST",
+                  headers: stripeHeaders,
+                  body: upd.toString(),
+                });
+                if (!piUpd.ok) {
+                  const errText = await piUpd.text().catch(() => "");
+                  console.error("Stripe PaymentIntent update error", piUpd.status, errText);
+                  return res
+                    .status(409)
+                    .set("Cache-Control", "no-store")
+                    .json({ error: "Impossible de mettre à jour le paiement en cours. Réessaie dans un instant." });
+                }
+                const updatedPi = await piUpd.json();
+                if (!updatedPi.id || !updatedPi.client_secret || Number(updatedPi.amount) !== amountCents) {
+                  return res
+                    .status(409)
+                    .set("Cache-Control", "no-store")
+                    .json({ error: "Impossible de mettre à jour le paiement en cours. Réessaie dans un instant." });
+                }
+                await env.ORDERS.put(
+                  "order:" + existing.id,
+                  JSON.stringify({
+                    ...existing,
+                    updatedAt: cgvAcceptedAt,
+                    amountCents,
+                    total,
+                    sub,
+                    ship,
+                    customer,
+                    items,
+                    cgvAccepted: true,
+                    cgvVersion: CURRENT_CGV_VERSION,
+                    cgvAcceptedAt,
+                  })
+                );
+                return res
+                  .set("Cache-Control", "no-store")
+                  .json({
+                    orderId: existing.id,
+                    clientSecret: updatedPi.client_secret,
+                    publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+                    total,
+                    checkoutToken: existing.checkoutToken,
+                    reused: true,
+                  });
+              }
+              if (livePi.status === "requires_confirmation" || livePi.status === "requires_action") {
+                if (existing.amountCents === amountCents && existing.customer && existing.customer.email === customer.email && livePi.client_secret) {
+                  await env.ORDERS.put(
+                    "order:" + existing.id,
+                    JSON.stringify({
+                      ...existing,
+                      updatedAt: cgvAcceptedAt,
+                      customer,
+                      items,
+                      cgvAccepted: true,
+                      cgvVersion: CURRENT_CGV_VERSION,
+                      cgvAcceptedAt,
+                    })
+                  );
+                  return res
+                    .set("Cache-Control", "no-store")
+                    .json({
+                      orderId: existing.id,
+                      clientSecret: livePi.client_secret,
+                      publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+                      total,
+                      checkoutToken: existing.checkoutToken,
+                      reused: true,
+                    });
+                }
+                const piCancel = await fetch(STRIPE_PI + "/" + encodeURIComponent(existing.paymentIntentId) + "/cancel", {
+                  method: "POST",
+                  headers: stripeHeaders,
+                });
+                if (!piCancel.ok) {
+                  return res
+                    .status(409)
+                    .set("Cache-Control", "no-store")
+                    .json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." });
+                }
+                const canceledPi = await piCancel.json();
+                if (!canceledPi || canceledPi.status !== "canceled") {
+                  return res
+                    .status(409)
+                    .set("Cache-Control", "no-store")
+                    .json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." });
+                }
+                await env.ORDERS.put(
+                  "order:" + existing.id,
+                  JSON.stringify({
+                    ...existing,
+                    status: "canceled",
+                    canceledAt: cgvAcceptedAt,
+                  })
+                );
+              } else if (livePi.status === "canceled") {
+                await env.ORDERS.put(
+                  "order:" + existing.id,
+                  JSON.stringify({
+                    ...existing,
+                    status: "canceled",
+                    canceledAt: cgvAcceptedAt,
+                  })
+                );
+              } else {
+                return res
+                  .status(409)
+                  .set("Cache-Control", "no-store")
+                  .json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." });
+              }
+            }
+          } else if (piGet.status !== 404) {
+            return res
+              .status(502)
+              .set("Cache-Control", "no-store")
+              .json({ error: "Le paiement est indisponible pour le moment." });
+          }
+        }
+      }
+    }
+
     const rev = String(9999999999999 - Date.now()).padStart(13, "0");
     const id = rev + "-" + crypto.randomUUID().slice(0, 8);
+    const checkoutToken = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, "");
 
-    const cgvAcceptedAt = new Date().toISOString();
     const form = new URLSearchParams();
     form.set("amount", String(amountCents));
     form.set("currency", "eur");
     form.set("automatic_payment_methods[enabled]", "true");
-    form.set("receipt_email", customer.email);
+    if (!areEmailsDisabled(env)) form.set("receipt_email", customer.email);
     form.set("description", "Claw Lypso – commande " + id.slice(-8).toUpperCase());
     form.set("metadata[order_id]", id);
     form.set("metadata[cgv_version]", CURRENT_CGV_VERSION);
@@ -684,8 +880,7 @@ app.post("/api/checkout", async (req, res) => {
     const r = await fetch(STRIPE_PI, {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim(),
-        "Content-Type": "application/x-www-form-urlencoded",
+        ...stripeHeaders,
         "Idempotency-Key": "checkout-" + id,
       },
       body: form.toString(),
@@ -713,6 +908,7 @@ app.post("/api/checkout", async (req, res) => {
         created: new Date().toISOString(),
         status: "pending",
         paymentIntentId: pi.id,
+        checkoutToken,
         amountCents,
         total,
         sub,
@@ -731,6 +927,7 @@ app.post("/api/checkout", async (req, res) => {
         clientSecret: pi.client_secret,
         publishableKey: env.STRIPE_PUBLISHABLE_KEY,
         total,
+        checkoutToken,
       });
   } catch (e) {
     if (e && e.bad) {
@@ -769,7 +966,7 @@ app.post("/api/confirm", async (req, res) => {
     }
     return res
       .set("Cache-Control", "no-store")
-      .json({ paid: o.status !== "pending" });
+      .json({ paid: o.status === "paid" || o.status === "shipped", canceled: o.status === "canceled" });
   } catch (e) {
     if (e && e.bad) {
       return res.status(400).set("Cache-Control", "no-store").json({ error: e.bad });
@@ -812,7 +1009,7 @@ app.post("/api/custom-request", async (req, res) => {
       await env.ORDERS.put("custom:" + id, JSON.stringify(requestData));
     }
 
-    if (env.RESEND_API_KEY) {
+    if (!areEmailsDisabled(env) && env.RESEND_API_KEY) {
       const emailText = [
         `Nouvelle demande sur mesure reçue sur Claw Lypso !`,
         ``,
@@ -857,6 +1054,12 @@ app.post("/api/custom-request", async (req, res) => {
 });
 
 async function sendWithdrawalEmail(env, idempotencyKey, payload) {
+  if (areEmailsDisabled(env)) {
+    return {
+      ok: false,
+      error: isStagingEnv(env) ? "E-mails désactivés (staging)" : "E-mails désactivés (EMAILS_DISABLED)",
+    };
+  }
   const apiKey = typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
   if (!apiKey) return { ok: false, error: "RESEND_API_KEY non configurée" };
   const controller = new AbortController();
@@ -1144,6 +1347,7 @@ async function handleAdmin(req, res) {
     paid: "PAYÉE – à préparer",
     shipped: "Expédiée",
     pending: "Paiement non terminé",
+    canceled: "Annulée (remplacée)",
   };
   const cards =
     orders
@@ -1210,8 +1414,11 @@ const BLOCKED_PATHS = new Set([
   "/_worker.js",
   "/_routes.json",
   "/wrangler.jsonc",
+  "/wrangler.staging.jsonc",
+  "/wrangler.toml",
   "/package.json",
   "/package-lock.json",
+  "/bun.lock",
   "/.env",
   "/.env.example",
   "/.assetsignore",
@@ -1222,6 +1429,7 @@ const BLOCKED_PREFIXES = [
   "/preview",
   "/preview-atelier",
   "/preview-atelier-noir",
+  "/preview-editorial",
   "/preview-luxury",
   "/preview-signature",
 ];
@@ -1232,7 +1440,15 @@ function isBlockedPreview(pathname) {
 }
 
 app.use((req, res, next) => {
-  if (BLOCKED_PATHS.has(req.path) || req.path.startsWith("/.git") || isBlockedPreview(req.path)) {
+  const p = req.path.toLowerCase();
+  if (
+    BLOCKED_PATHS.has(p) ||
+    p.startsWith("/.git") ||
+    p.startsWith("/.env") ||
+    p.startsWith("/.dev.vars") ||
+    p.startsWith("/.aistudio") ||
+    isBlockedPreview(req.path)
+  ) {
     return res.status(404).set({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" }).send("Not found");
   }
   next();

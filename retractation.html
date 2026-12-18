@@ -353,9 +353,17 @@ footer a:hover{color:#fff}
 
   fetch("/products.json").then(function(r){ return r.json(); }).then(function(cat){
     var acc = (cat.items || []).filter(function(it){ return it.k === "acc"; });
-    sel.innerHTML = '<option value="">Sélectionner un produit standard</option>' + acc.map(function(it){
-      return '<option value="' + it.id + '">' + it.n + ' (' + Number(it.p).toFixed(2).replace(".", ",") + ' €)</option>';
-    }).join("");
+    sel.innerHTML = "";
+    var placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Sélectionner un produit standard";
+    sel.appendChild(placeholder);
+    acc.forEach(function(it){
+      var opt = document.createElement("option");
+      opt.value = String(it.id || "");
+      opt.textContent = String(it.n || "") + " (" + Number(it.p).toFixed(2).replace(".", ",") + " €)";
+      sel.appendChild(opt);
+    });
   }).catch(function(){
     sel.innerHTML = '<option value="">Impossible de charger la liste — recharge la page</option>';
   });

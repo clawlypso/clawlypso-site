@@ -20,6 +20,7 @@ const BLOCKED_PREFIXES = [
   "/preview",
   "/preview-atelier",
   "/preview-atelier-noir",
+  "/preview-editorial",
   "/preview-luxury",
   "/preview-signature",
 ];
@@ -121,11 +122,17 @@ async function checkout(req, env) {
   const items = [];
   let sub = 0;
   for (const it of b.items) {
+    if (!it || typeof it !== "object") bad("Produit invalide.");
     const p = cat.items.find((x) => x.id === it.id);
     if (!p || !p.p) bad("Produit introuvable.");
     const line = { id: p.id, n: p.n, p: p.p, k: p.k };
     if (p.k === "set") {
       if (!cat.shapes.includes(it.shape) || !cat.lengths.includes(it.len)) bad("Forme ou longueur invalide.");
+      const allowedLengths =
+        cat.shapeLengths && Array.isArray(cat.shapeLengths[it.shape])
+          ? cat.shapeLengths[it.shape]
+          : cat.lengths;
+      if (!allowedLengths.includes(it.len)) bad("Longueur invalide pour cette forme.");
       line.shape = it.shape;
       line.len = it.len;
       line.req = clean(it.req, 300);
@@ -157,10 +164,144 @@ async function checkout(req, env) {
   const amountCents = Math.round(total * 100);
   if (amountCents <= 0) bad("Montant invalide.");
 
+  const cgvAcceptedAt = new Date().toISOString();
+  const stripeHeaders = {
+    Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim(),
+    "Content-Type": "application/x-www-form-urlencoded",
+  };
+
+  // Réutilisation sécurisée d'une commande pending existante (empêche les PaymentIntents orphelins après #pback)
+  const existingOrderId = typeof b.existingOrderId === "string" ? b.existingOrderId.trim() : "";
+  const existingCheckoutToken = typeof b.existingCheckoutToken === "string" ? b.existingCheckoutToken.trim() : "";
+  if (ID_RE.test(existingOrderId) && existingCheckoutToken.length >= 32) {
+    const rawExisting = await env.ORDERS.get("order:" + existingOrderId);
+    if (rawExisting) {
+      let existing = null;
+      try { existing = JSON.parse(rawExisting); } catch { existing = null; }
+      const tokenMatches =
+        existing &&
+        typeof existing.checkoutToken === "string" &&
+        existing.checkoutToken.length >= 32 &&
+        timingSafeHexEqual(existing.checkoutToken, existingCheckoutToken);
+      if (tokenMatches && existing.status === "pending" && existing.paymentIntentId && String(existing.paymentIntentId).startsWith("pi_")) {
+        const piGet = await fetch(STRIPE_PI + "/" + encodeURIComponent(existing.paymentIntentId), {
+          headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim() },
+        });
+        if (piGet.ok) {
+          const livePi = await piGet.json();
+          if (
+            livePi &&
+            livePi.id === existing.paymentIntentId &&
+            livePi.livemode !== true &&
+            String(livePi.currency || "").toLowerCase() === "eur" &&
+            livePi.metadata &&
+            livePi.metadata.order_id === existing.id
+          ) {
+            if (livePi.status === "succeeded" || livePi.status === "processing") {
+              if (livePi.status === "succeeded" && validPaymentIntentForOrder(livePi, existing)) {
+                await markOrderPaid(env, existing);
+              }
+              return json({ error: "Ta commande précédente est déjà payée ou en cours de traitement. Actualise la page pour éviter un double paiement." }, 409);
+            }
+            if (livePi.status === "requires_payment_method") {
+              const upd = new URLSearchParams();
+              upd.set("amount", String(amountCents));
+              if (!areEmailsDisabled(env)) upd.set("receipt_email", customer.email);
+              upd.set("metadata[cgv_version]", CURRENT_CGV_VERSION);
+              upd.set("metadata[cgv_accepted_at]", cgvAcceptedAt);
+              const piUpd = await fetch(STRIPE_PI + "/" + encodeURIComponent(existing.paymentIntentId), {
+                method: "POST",
+                headers: stripeHeaders,
+                body: upd.toString(),
+              });
+              if (!piUpd.ok) {
+                const errText = await piUpd.text().catch(() => "");
+                console.error("Stripe PaymentIntent update error", piUpd.status, errText);
+                return json({ error: "Impossible de mettre à jour le paiement en cours. Réessaie dans un instant." }, 409);
+              }
+              const updatedPi = await piUpd.json();
+              if (!updatedPi.id || !updatedPi.client_secret || Number(updatedPi.amount) !== amountCents) {
+                return json({ error: "Impossible de mettre à jour le paiement en cours. Réessaie dans un instant." }, 409);
+              }
+              await env.ORDERS.put("order:" + existing.id, JSON.stringify({
+                ...existing,
+                updatedAt: cgvAcceptedAt,
+                amountCents,
+                total,
+                sub,
+                ship,
+                customer,
+                items,
+                cgvAccepted: true,
+                cgvVersion: CURRENT_CGV_VERSION,
+                cgvAcceptedAt,
+              }));
+              return json({
+                orderId: existing.id,
+                clientSecret: updatedPi.client_secret,
+                publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+                total,
+                checkoutToken: existing.checkoutToken,
+                reused: true,
+              });
+            }
+            if (livePi.status === "requires_confirmation" || livePi.status === "requires_action") {
+              if (existing.amountCents === amountCents && existing.customer && existing.customer.email === customer.email && livePi.client_secret) {
+                await env.ORDERS.put("order:" + existing.id, JSON.stringify({
+                  ...existing,
+                  updatedAt: cgvAcceptedAt,
+                  customer,
+                  items,
+                  cgvAccepted: true,
+                  cgvVersion: CURRENT_CGV_VERSION,
+                  cgvAcceptedAt,
+                }));
+                return json({
+                  orderId: existing.id,
+                  clientSecret: livePi.client_secret,
+                  publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+                  total,
+                  checkoutToken: existing.checkoutToken,
+                  reused: true,
+                });
+              }
+              const piCancel = await fetch(STRIPE_PI + "/" + encodeURIComponent(existing.paymentIntentId) + "/cancel", {
+                method: "POST",
+                headers: stripeHeaders,
+              });
+              if (!piCancel.ok) {
+                return json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." }, 409);
+              }
+              const canceledPi = await piCancel.json();
+              if (!canceledPi || canceledPi.status !== "canceled") {
+                return json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." }, 409);
+              }
+              await env.ORDERS.put("order:" + existing.id, JSON.stringify({
+                ...existing,
+                status: "canceled",
+                canceledAt: cgvAcceptedAt,
+              }));
+            } else if (livePi.status === "canceled") {
+              await env.ORDERS.put("order:" + existing.id, JSON.stringify({
+                ...existing,
+                status: "canceled",
+                canceledAt: cgvAcceptedAt,
+              }));
+            } else {
+              return json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." }, 409);
+            }
+          }
+        } else if (piGet.status !== 404) {
+          return json({ error: "Le paiement est indisponible pour le moment." }, 502);
+        }
+      }
+    }
+  }
+
   const rev = String(9999999999999 - Date.now()).padStart(13, "0"); // les commandes récentes apparaissent en premier
   const id = rev + "-" + crypto.randomUUID().slice(0, 8);
+  const checkoutToken = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, "");
 
-  const cgvAcceptedAt = new Date().toISOString();
   const form = new URLSearchParams();
   form.set("amount", String(amountCents));
   form.set("currency", "eur");
@@ -176,8 +317,7 @@ async function checkout(req, env) {
   const r = await fetch(STRIPE_PI, {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim(),
-      "Content-Type": "application/x-www-form-urlencoded",
+      ...stripeHeaders,
       "Idempotency-Key": "checkout-" + id,
     },
     body: form.toString(),
@@ -191,10 +331,10 @@ async function checkout(req, env) {
   if (!pi.id || !pi.client_secret) return json({ error: "Le paiement est indisponible pour le moment." }, 502);
 
   await env.ORDERS.put("order:" + id, JSON.stringify({
-    id, created: new Date().toISOString(), status: "pending", paymentIntentId: pi.id, amountCents, total, sub, ship, customer, items,
+    id, created: new Date().toISOString(), status: "pending", paymentIntentId: pi.id, checkoutToken, amountCents, total, sub, ship, customer, items,
     cgvAccepted: true, cgvVersion: CURRENT_CGV_VERSION, cgvAcceptedAt,
   }));
-  return json({ orderId: id, clientSecret: pi.client_secret, publishableKey: env.STRIPE_PUBLISHABLE_KEY, total });
+  return json({ orderId: id, clientSecret: pi.client_secret, publishableKey: env.STRIPE_PUBLISHABLE_KEY, total, checkoutToken });
 }
 
 async function confirmPay(req, env) {
@@ -210,7 +350,7 @@ async function confirmPay(req, env) {
   } else if (o.status === "paid" && o.emailPending === true) {
     await sendOrderEmails(env, o);
   }
-  return json({ paid: o.status !== "pending" });
+  return json({ paid: o.status === "paid" || o.status === "shipped", canceled: o.status === "canceled" });
 }
 
 function timingSafeHexEqual(a, b) {
@@ -913,8 +1053,8 @@ async function admin(req, env, url) {
     }
     orders.push(o);
   }
-  const label = { paid: "PAYÉE – à préparer", shipped: "Expédiée", pending: "Paiement non terminé" };
-  const cards = orders.map((o) => `<section class="o ${o.status}">
+  const label = { paid: "PAYÉE – à préparer", shipped: "Expédiée", pending: "Paiement non terminé", canceled: "Annulée (remplacée)" };
+  const cards = orders.map((o) => `<section class="o ${esc(o.status)}">
 <h2>#${esc(o.id.slice(-8).toUpperCase())} · ${esc(label[o.status] || o.status)}</h2>
 <p class="d">${esc(new Date(o.created).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }))} · total ${eur(o.total)} (dont livraison ${eur(o.ship)})${o.cgvVersion ? ` · CGV v${esc(o.cgvVersion)} acceptées${o.cgvAcceptedAt ? " le " + esc(new Date(o.cgvAcceptedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })) : ""}` : ""}</p>
 ${adminEmailNotice(o)}

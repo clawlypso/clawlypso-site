@@ -190,7 +190,7 @@ footer a:hover{color:#fff}
 <!-- Gestionnaire de redimensionnement dynamique Tally sans défilement interne -->
 <script>
 window.addEventListener("message", function(e) {
-  if (!e || !e.data) return;
+  if (!e || e.origin !== "https://tally.so" || !e.data) return;
   var ifr = document.getElementById("tally-iframe");
   if (!ifr) return;
 

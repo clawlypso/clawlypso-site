@@ -892,7 +892,7 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
   function renderCart(){
     var t=cart.reduce(function(s,it){return s+it.p},0),sh=cart.length?SHIP:0;
     $("cbody").innerHTML=cart.length?cart.map(function(it){
-      return '<div class="ci"><div class="cn"><b>'+esc(it.n)+'</b><div class="cd">'+lines(it).map(esc).join("<br>")+'</div></div><div class="cr"><span class="tabular">'+money(it.p)+'</span><button data-r="'+it.id+'">Retirer</button></div></div>'
+      return '<div class="ci"><div class="cn"><b>'+esc(it.n)+'</b><div class="cd">'+lines(it).map(esc).join("<br>")+'</div></div><div class="cr"><span class="tabular">'+money(it.p)+'</span><button data-r="'+esc(it.id)+'">Retirer</button></div></div>'
     }).join(""):'<p class="empty">Ta commande est vide.</p>';
     $("tot").textContent=money(t);$("shl").textContent=C.shipping.label;$("shp").textContent=money(sh);$("gt").textContent=money(t+sh);
     $("bd").hidden=!cart.length;$("bd").textContent=cart.length;
@@ -923,13 +923,14 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
   function say(m){$("pmsg").textContent=m||""}
   $("tocheck").onclick=function(){step("form")};
   $("fback").onclick=function(){step("cart")};
-  $("pback").onclick=function(){if(!paying)step("form")};
+  $("pback").onclick=function(){if(paying)return;$("fmsg").textContent="";step("form")};
   $("vform").onsubmit=function(e){e.preventDefault();pay()};
   function pay(){
     if(submitting)return;
     if(!$("cgv-ok").checked){$("fmsg").textContent="Accepte les Conditions Générales de Vente pour continuer.";return}
     var f=$("vform"),b=$("go"),g=function(n){return f.elements[n].value};submitting=true;b.disabled=true;$("fmsg").textContent="";
     var body={items:cart.map(function(it){return{id:it.pid,shape:it.shape,len:it.len,mode:it.mode,unit:it.unit,sz:it.sz,req:it.req}}),customer:{name:g("fullname"),email:g("email"),phone:g("phone"),address:g("address"),zip:g("zip"),city:g("city"),country:g("country")},cgv:{accepted:true,version:CGV_VERSION}};
+    if(pending&&pending.orderId&&pending.checkoutToken){body.existingOrderId=pending.orderId;body.existingCheckoutToken=pending.checkoutToken}
     fetch("/api/checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Erreur");return j})}).then(function(j){pending=j;say("");$("ptot").textContent=money(j.total);step("pay");mount(j)}).catch(function(e){$("fmsg").textContent=e.message}).then(function(){submitting=false;b.disabled=false});
   }
   function sdk(cb){if(window.Stripe)return cb();var s=document.createElement("script");s.src="https://js.stripe.com/v3/";s.onload=cb;s.onerror=function(){say("Impossible de charger le paiement. Recharge la page.")};document.head.appendChild(s)}
@@ -983,11 +984,12 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
     say("Vérification du paiement…");
     fetch("/api/confirm",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:pending.orderId})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Erreur");return j})}).then(function(j){
       if(j.paid)fin();
+      else if(j.canceled){pending=null;say("Cette tentative de paiement a été annulée. Tu peux réessayer.");$("pback").hidden=false;paying=false}
       else if(n<4)setTimeout(function(){verify(n+1)},1500);
       else{say("Ton paiement est en cours de vérification. Ne paie pas deux fois : je te recontacte.");paying=false}
     }).catch(function(){say("Vérification impossible. Ne paie pas deux fois : je te recontacte.");paying=false});
   }
-  function fin(){paying=false;$("oid").textContent=pending.orderId.slice(-8).toUpperCase();cart=[];save();renderCart();step("done")}
+  function fin(){paying=false;$("oid").textContent=pending.orderId.slice(-8).toUpperCase();pending=null;cart=[];save();renderCart();step("done")}
   $("dclose").onclick=function(){step("cart");shut()};
 
   document.querySelectorAll(".go").forEach(function(a){a.href=LINK;a.target="_blank";a.rel="noopener"});
