@@ -1195,26 +1195,12 @@ ${w.status !== "closed" ? `<form method="post" action="/admin/withdrawal/close">
 app.all("/admin", handleAdmin);
 app.all("/admin/*", handleAdmin);
 
-// Temporary local preview routes for AI Studio Aperçu (use ?orig=1 or /original to view original pages)
+// Serve official root storefront and customisation pages directly
 app.get(["/", "/index.html"], (req, res) => {
-  if (req.query.orig === "1") {
-    return res.sendFile(path.join(__dirname, "index.html"));
-  }
-  return res.sendFile(path.join(__dirname, "preview-editorial", "index.html"));
-});
-
-app.get("/original", (req, res) => {
   res.sendFile(path.join(__dirname, "index.html"));
 });
 
 app.get(["/personnalisation", "/personnalisation.html"], (req, res) => {
-  if (req.query.orig === "1") {
-    return res.sendFile(path.join(__dirname, "personnalisation.html"));
-  }
-  return res.sendFile(path.join(__dirname, "preview-editorial", "personnalisation.html"));
-});
-
-app.get("/original-personnalisation", (req, res) => {
   res.sendFile(path.join(__dirname, "personnalisation.html"));
 });
 
