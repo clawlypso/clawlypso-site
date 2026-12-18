@@ -1,1 +1,298 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mentions légales – Claw Lypso</title><style>body{font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 20px;line-height:1.6;color:#111}h1{font-size:24px}h2{font-size:17px;margin-top:28px}</style></head><body><p><a href="/">← Retour au site</a></p><h1>Mentions légales</h1><p>[À compléter et à faire relire : nom et prénom de l’entrepreneure, nom commercial Claw Lypso, adresse, e-mail, numéro SIRET, statut micro-entrepreneur, hébergeur du site (Cloudflare, Inc.), prestataire de paiement (SumUp).]</p></body></html>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mentions légales – Clawlypso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --bg-elev:#111115;
+  --surface:#17171d;
+  --ivory:#f3f1ed;
+  --muted:#b6b1bb;
+  --subtle:#7e7a85;
+  --line:rgba(243,241,237,0.1);
+  --line-strong:rgba(243,241,237,0.26);
+  --wine:#6d0f23;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ivory);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:16px;
+  line-height:1.68;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+main{flex:1}
+a{color:inherit}
+.cond{font-family:"Bebas Neue","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.05em}
+.tap{transition:transform 95ms var(--ease-out),color .2s var(--ease-out),border-color .2s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+
+.standalone-topbar{
+  max-width:1160px;
+  margin:0 auto;
+  width:100%;
+  display:flex;
+  align-items:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 24px 8px;
+}
+@media(max-width:600px){
+  .standalone-topbar{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:6px 0;
+  color:var(--ivory);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-weight:500;
+  border-bottom:1px solid transparent;
+  transition:border-color .2s,color .2s;
+}
+.back-btn .arr{transition:transform .22s var(--ease-out)}
+.back-btn:hover{color:#fff;border-bottom-color:var(--ivory)}
+.back-btn:hover .arr{transform:translateX(-4px)}
+
+.doc-wrap{
+  max-width:880px;
+  width:100%;
+  margin:0 auto;
+  padding:12px 24px 72px;
+}
+@media(max-width:600px){
+  .doc-wrap{padding:8px 16px 52px}
+}
+
+.doc-head{
+  text-align:center;
+  padding:12px 0 32px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:32px;
+}
+.doc-head h1{
+  margin:0;
+  font-size:clamp(40px,7.5vw,70px);
+  line-height:.95;
+  color:#fff;
+  letter-spacing:.04em;
+}
+.doc-head p{
+  margin:12px auto 0;
+  max-width:660px;
+  color:var(--muted);
+  font-size:15px;
+}
+
+.legal-section{
+  background:var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:28px 24px;
+  margin-bottom:24px;
+}
+@media(min-width:680px){
+  .legal-section{padding:34px 36px}
+}
+.legal-section h2{
+  margin:0 0 16px;
+  font-size:clamp(22px,3.5vw,28px);
+  color:#fff;
+  line-height:1.15;
+  border-bottom:1px solid var(--line);
+  padding-bottom:10px;
+}
+.legal-section h3{
+  margin:20px 0 8px;
+  font-size:17px;
+  font-weight:600;
+  color:var(--ivory);
+}
+.legal-section p{
+  margin:0 0 14px;
+  color:var(--muted);
+}
+.legal-section p strong{
+  color:var(--ivory);
+}
+.legal-section ul{
+  margin:0 0 14px;
+  padding-left:22px;
+  color:var(--muted);
+}
+.legal-section li{
+  margin-bottom:6px;
+}
+.notice-box{
+  background:rgba(243,241,237,0.04);
+  border-left:3px solid var(--ivory);
+  padding:14px 18px;
+  margin:18px 0;
+  border-radius:0 var(--r) var(--r) 0;
+  font-size:14px;
+  color:var(--muted);
+}
+
+footer{
+  text-align:center;
+  font-size:13px;
+  color:var(--subtle);
+  padding:32px 20px calc(36px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:#050507;
+  line-height:1.7;
+}
+footer a{color:var(--muted);text-underline-offset:3px;text-decoration:underline}
+footer a:hover{color:#fff}
+.foot-group{margin-top:10px}
+.foot-label{
+  display:block;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--subtle);
+  margin-bottom:2px;
+}
+.foot-links-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px 16px;
+  margin-top:6px;
+}
+</style>
+</head>
+<body>
+
+<header class="standalone-topbar" aria-label="Navigation">
+  <a href="/" class="back-btn tap">
+    <span class="arr" aria-hidden="true">←</span>
+    <span>Retour à la boutique</span>
+  </a>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <header class="doc-head">
+      <h1 class="cond">Mentions légales</h1>
+      <p>Dernière mise à jour : 18 décembre 2026. Conformément aux dispositions de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l’économie numérique (LCEN), vous trouverez ci-dessous les informations d’identification relatives au site clawlypso.fr.</p>
+    </header>
+
+    <!-- 1. Éditeur du site -->
+    <section class="legal-section">
+      <h2 class="cond">1. Éditeur du site</h2>
+      <p>Le site internet accessible à l’adresse <strong>https://clawlypso.fr</strong> est édité et exploité par :</p>
+      <ul>
+        <li><strong>Nom commercial :</strong> Clawlypso</li>
+        <li><strong>Identité de l’entrepreneuse individuelle :</strong> Madame Calypso, Lola Alves (EI)</li>
+        <li><strong>Forme juridique :</strong> Entrepreneur individuel (EI)</li>
+        <li><strong>Régime fiscal et social :</strong> Micro-entreprise</li>
+        <li><strong>Numéro SIREN :</strong> 106 851 298</li>
+        <li><strong>Numéro SIRET du siège :</strong> 106 851 298 00013</li>
+        <li><strong>Immatriculation RCS :</strong> 106 851 298 R.C.S. Bobigny</li>
+        <li><strong>Code APE / NAF :</strong> 4791B (Vente à distance sur catalogue spécialisé)</li>
+        <li><strong>Date de commencement d’activité :</strong> 25/06/2026</li>
+        <li><strong>Adresse professionnelle :</strong> 114 rue Marceau, 93100 Montreuil, France</li>
+        <li><strong>TVA :</strong> Entreprise en franchise en base de TVA — « TVA non applicable, article 293 B du CGI ».</li>
+      </ul>
+      <div class="notice-box">
+        <strong>Information relative à la domiciliation :</strong> L’adresse située au 114 rue Marceau, 93100 Montreuil, France est une adresse professionnelle de domiciliation assurée par la société de domiciliation <strong>Hellodom</strong>. Il ne s’agit pas d’un point de vente recevant du public.
+      </div>
+    </section>
+
+    <!-- 2. Coordonnées de contact -->
+    <section class="legal-section">
+      <h2 class="cond">2. Coordonnées de contact</h2>
+      <p>Pour toute question, demande d’information, suivi de commande ou réclamation, vous pouvez contacter Clawlypso :</p>
+      <ul>
+        <li><strong>E-mail professionnel :</strong> <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a></li>
+        <li><strong>Réseaux sociaux officiels :</strong> <a href="https://linktr.ee/clawlypso" target="_blank" rel="noopener" style="color:var(--ivory);text-decoration:underline">https://linktr.ee/clawlypso</a></li>
+        <li><strong>Téléphone professionnel :</strong> [Numéro de téléphone professionnel dédié à renseigner avant mise en commercialisation]</li>
+      </ul>
+    </section>
+
+    <!-- 3. Direction de la publication -->
+    <section class="legal-section">
+      <h2 class="cond">3. Direction de la publication</h2>
+      <p>La directrice de la publication du site clawlypso.fr est <strong>Calypso, Lola Alves</strong>, en qualité d’entrepreneuse individuelle (EI) exploitant le nom commercial Clawlypso.</p>
+      <p><strong>Contact :</strong> <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a></p>
+    </section>
+
+    <!-- 4. Hébergement du site -->
+    <section class="legal-section">
+      <h2 class="cond">4. Hébergement du site</h2>
+      <p>Le site clawlypso.fr est hébergé et exécuté via les services <strong>Cloudflare Pages</strong> et <strong>Cloudflare Workers</strong> (stockage des commandes via Cloudflare KV), opérés par :</p>
+      <ul>
+        <li><strong>Entité contractuelle / Hébergeur technique :</strong> Cloudflare, Inc.</li>
+        <li><strong>Siège social :</strong> 101 Townsend St, San Francisco, CA 94107, États-Unis</li>
+        <li><strong>Téléphone :</strong> +1 (650) 319-8930</li>
+        <li><strong>Site internet :</strong> <a href="https://www.cloudflare.com" target="_blank" rel="noopener" style="color:var(--ivory);text-decoration:underline">https://www.cloudflare.com</a></li>
+      </ul>
+      <div class="notice-box">
+        <strong>Filiale française :</strong> Pour information institutionnelle, Cloudflare dispose d’une filiale en France : <strong>Cloudflare France SAS</strong>, 6 place de la Madeleine, 75008 Paris, France (883 044 646 R.C.S. Paris). Les services techniques d’hébergement Cloudflare Pages et Cloudflare Workers demeurent contractuellement fournis par Cloudflare, Inc.
+      </div>
+    </section>
+
+    <!-- 5. Activité exercée -->
+    <section class="legal-section">
+      <h2 class="cond">5. Activité exercée</h2>
+      <p>Clawlypso exerce une activité de <strong>vente à distance de faux ongles en gel sculptés sur mesure (press-on nails), réalisés à la main et expédiés par voie postale</strong>, ainsi que de vente d’accessoires associés (sizing kits, porte-clés NFC).</p>
+    </section>
+
+    <!-- 6. Médiation de la consommation -->
+    <section class="legal-section">
+      <h2 class="cond">6. Médiation de la consommation</h2>
+      <p>Conformément aux articles L. 612-1 et suivants et R. 616-1 du Code de la consommation, en cas de litige non résolu après une réclamation écrite préalable adressée à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a>, la cliente peut recourir gratuitement au médiateur de la consommation auquel Clawlypso est affiliée :</p>
+      <ul>
+        <li><strong>Médiateur :</strong> Société Médiation Professionnelle (SMP)</li>
+        <li><strong>Adresse :</strong> Alterita, 5 rue Salvaing, 12000 Rodez, France</li>
+        <li><strong>Site internet :</strong> <a href="https://www.mediateur-consommation-smp.fr" target="_blank" rel="noopener" style="color:var(--ivory);text-decoration:underline">https://www.mediateur-consommation-smp.fr</a></li>
+      </ul>
+    </section>
+
+    <!-- 7. Propriété intellectuelle -->
+    <section class="legal-section">
+      <h2 class="cond">7. Propriété intellectuelle</h2>
+      <p>L’ensemble des éléments présents sur le site clawlypso.fr — notamment le <strong>logo Clawlypso</strong>, l’<strong>identité visuelle</strong>, les <strong>photographies</strong>, les <strong>textes</strong>, les <strong>créations</strong> (modèles et designs de press-on nails), la mise en page, les graphismes et les contenus du site — sont la propriété exclusive de Clawlypso (Calypso, Lola Alves – EI) ou font l’objet d’une autorisation d’utilisation.</p>
+      <p>Ces éléments sont protégés par les dispositions du Code de la propriété intellectuelle et les conventions internationales applicables.</p>
+      <p>Toute reproduction, représentation, modification, adaptation, diffusion ou exploitation, totale ou partielle, par quelque procédé que ce soit, sans l’autorisation écrite préalable de Clawlypso est strictement interdite et est susceptible de constituer une contrefaçon sanctionnée par les articles L. 335-2 et suivants du Code de la propriété intellectuelle.</p>
+    </section>
+  </article>
+</main>
+
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main<br>
+  <div class="foot-group">
+    <span class="foot-label">Commandes</span>
+    <div class="foot-links-row">
+      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+    </div>
+  </div>
+  <div class="foot-links-row">
+    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+  </div>
+</footer>
+
+</body>
+</html>

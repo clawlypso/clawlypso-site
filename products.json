@@ -1,20 +1,44 @@
 {
- "contact": "https://www.instagram.com/",
+ "contact": "https://linktr.ee/clawlypso",
  "shipping": {
-  "label": "Livraison en Lettre Suivie",
+  "label": "LIVRAISON AVEC SUIVI",
   "price": 4.9
  },
  "shapes": [
   "Amande",
   "Carré",
-  "Coffin",
-  "Stiletto"
+  "Stiletto",
+  "Rond"
  ],
  "lengths": [
-  "Court",
-  "Moyen",
-  "Long"
+  "XS",
+  "S",
+  "M",
+  "L",
+  "XL"
  ],
+ "shapeLengths": {
+  "Amande": [
+   "XS",
+   "S",
+   "M",
+   "L"
+  ],
+  "Carré": [
+   "XS",
+   "M",
+   "L",
+   "XL"
+  ],
+  "Stiletto": [
+   "M",
+   "L",
+   "XL"
+  ],
+  "Rond": [
+   "L"
+  ]
+ },
  "featured": "Noël",
  "items": [
   {

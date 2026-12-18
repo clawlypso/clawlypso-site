@@ -1,0 +1,27 @@
+{
+  // Configuration STAGING uniquement — NE PAS utiliser pour la production.
+  // KV ORDERS_STAGING et clé publique Stripe de test renseignés.
+  // Ne jamais renseigner RESEND_API_KEY sur ce Worker.
+  "name": "white-shape-c6a8-staging",
+  "main": "./_worker.js",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/admin*"
+    ]
+  },
+  "kv_namespaces": [
+    {
+      "binding": "ORDERS",
+      "id": "1c4b9033275e49fb956547be2c9bb803"
+    }
+  ],
+  "vars": {
+    "APP_ENV": "staging",
+    "EMAILS_DISABLED": "true",
+    "STRIPE_PUBLISHABLE_KEY": "pk_test_51UlfQpQ2hi30hgNUIV9D1mjlcDmHTccdqo4g5S8SHrDVI5oCYdamPw9X0Ifv9N2h7UxiPaiYqBWnzV7uCgR9lJJo00dqHZQHKN"
+  }
+}

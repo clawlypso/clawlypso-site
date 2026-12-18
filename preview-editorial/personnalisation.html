@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Personnalisation – Claw Lypso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --bg-elev:#111115;
+  --ivory:#f3f1ed;
+  --muted:#a49fa8;
+  --subtle:#75717a;
+  --line:rgba(243,241,237,0.1);
+  --line-strong:rgba(243,241,237,0.26);
+  --wine:#6d0f23;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ivory);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:16px;
+  line-height:1.58;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+main{flex:1}
+a{color:inherit}
+.cond{font-family:"Bebas Neue","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.05em}
+.tap{transition:transform 95ms var(--ease-out),color .2s var(--ease-out),border-color .2s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+
+/* Barre de retour minimale et épurée (uniquement le bouton retour) */
+.standalone-topbar{
+  max-width:1240px;
+  margin:0 auto;
+  width:100%;
+  display:flex;
+  align-items:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 24px 8px;
+}
+@media(max-width:600px){
+  .standalone-topbar{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:6px 0;
+  color:var(--ivory);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-weight:500;
+  border-bottom:1px solid transparent;
+  transition:border-color .2s,color .2s;
+}
+.back-btn .arr{transition:transform .22s var(--ease-out)}
+.back-btn:hover{color:#fff;border-bottom-color:var(--ivory)}
+.back-btn:hover .arr{transform:translateX(-4px)}
+
+/* En-tête de la page placé tout en haut */
+.page-wrap{
+  max-width:1240px;
+  width:100%;
+  margin:0 auto;
+  padding:8px 24px 72px;
+}
+@media(max-width:600px){
+  .page-wrap{padding:6px 12px 48px}
+}
+
+.standalone-head{
+  text-align:center;
+  padding:10px 0 24px;
+  border-bottom:1px solid var(--line);
+}
+.standalone-head h1{
+  margin:0;
+  font-size:clamp(44px,7.8vw,80px);
+  line-height:.92;
+  color:#fff;
+  letter-spacing:.04em;
+}
+.standalone-head p{
+  margin:10px auto 0;
+  max-width:680px;
+  color:var(--muted);
+  font-size:16px;
+  line-height:1.55;
+}
+
+/* Zone Tally immersive : pas de barre de défilement interne, défilement direct sur le site */
+.tally-frame-wrap{
+  margin-top:20px;
+  width:100%;
+  position:relative;
+}
+.tally-frame-wrap iframe{
+  width:100%;
+  min-height:900px;
+  border:0;
+  display:block;
+  background:transparent;
+  overflow:hidden;
+}
+@media(max-width:600px){
+  .tally-frame-wrap{margin-top:14px}
+  .tally-frame-wrap iframe{min-height:850px}
+}
+
+footer{
+  text-align:center;
+  font-size:12px;
+  color:var(--subtle);
+  padding:24px 20px calc(32px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:#050507;
+  line-height:1.7;
+}
+footer a{color:var(--muted);text-underline-offset:3px;text-decoration:underline}
+footer a:hover{color:#fff}
+.foot-group{margin-top:10px}
+.foot-label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--subtle);margin-bottom:2px}
+.foot-links-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:6px}
+</style>
+</head>
+<body>
+
+<header class="standalone-topbar" aria-label="Navigation">
+  <a href="/preview-editorial/" class="back-btn tap">
+    <span class="arr" aria-hidden="true">←</span>
+    <span>Retour à la boutique</span>
+  </a>
+</header>
+
+<main>
+  <div class="page-wrap">
+    <section class="standalone-head">
+      <h1 class="cond">Personnalisation</h1>
+      <p>Un set imaginé selon tes envies, tes couleurs, ta forme et tes tailles. Décris ton projet pour recevoir ton devis personnalisé.</p>
+    </section>
+
+    <div class="tally-frame-wrap">
+      <iframe
+        id="tally-iframe"
+        data-tally-src="https://tally.so/embed/db657z?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
+        loading="lazy"
+        width="100%"
+        height="900"
+        frameborder="0"
+        marginheight="0"
+        marginwidth="0"
+        scrolling="no"
+        title="Formulaire de personnalisation – Claw Lypso"
+      ></iframe>
+    </div>
+  </div>
+</main>
+
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main<br>
+  <div class="foot-group">
+    <span class="foot-label">Commandes</span>
+    <div class="foot-links-row">
+      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+    </div>
+  </div>
+  <div class="foot-links-row">
+    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+  </div>
+</footer>
+
+<!-- Gestionnaire de redimensionnement dynamique Tally sans défilement interne -->
+<script>
+window.addEventListener("message", function(e) {
+  if (!e || !e.data) return;
+  var ifr = document.getElementById("tally-iframe");
+  if (!ifr) return;
+
+  // Détection des messages de hauteur iframeResizer / Tally
+  if (typeof e.data === "string" && e.data.indexOf("[iFrameSizer]") > -1) {
+    var parts = e.data.split(":");
+    if (parts.length >= 2) {
+      var h = parseInt(parts[1], 10);
+      if (h > 200) {
+        ifr.style.height = h + "px";
+        ifr.setAttribute("height", String(h));
+      }
+    }
+  } else if (typeof e.data === "object") {
+    if (e.data.event === "Tally.FormLoaded" || e.data.event === "Tally.FormPageView") {
+      // Quand l'étape change, remonter doucement en haut de page si besoin
+      var rect = ifr.getBoundingClientRect();
+      if (rect.top < -50) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - 20), behavior: "smooth" });
+      }
+    }
+  }
+});
+
+// Chargement officiel du widget Tally
+(function(){
+  var d=document,w="https://tally.so/widgets/embed.js",v=function(){
+    if(typeof Tally !== "undefined"){
+      Tally.loadEmbeds();
+    } else {
+      d.querySelectorAll("iframe[data-tally-src]:not([src])").forEach(function(e){
+        e.src = e.dataset.tallySrc;
+      });
+    }
+  };
+  if(typeof Tally !== "undefined") v();
+  else if(d.querySelector('script[src="'+w+'"]') == null){
+    var s = d.createElement("script");
+    s.src = w;
+    s.onload = v;
+    s.onerror = v;
+    d.body.appendChild(s);
+  }
+})();
+</script>
+</body>
+</html>

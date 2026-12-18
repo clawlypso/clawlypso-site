@@ -4,206 +4,233 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Personnalisation – Claw Lypso</title>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=Jost:wght@400;500;600&family=Playfair+Display:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
---ink:#0b0a10;--bone:#e8eee8;--muted:#77717a;--line:#e7e3e3;--wine:#6d0f23;--tile:#f1eeee}
-*,*::before,*::after{box-sizing:inherit}
+:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --bg-elev:#111115;
+  --ivory:#f3f1ed;
+  --muted:#a49fa8;
+  --subtle:#75717a;
+  --line:rgba(243,241,237,0.1);
+  --line-strong:rgba(243,241,237,0.26);
+  --wine:#6d0f23;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
-html{scroll-behavior:smooth;scroll-padding-top:100px;background:#000}
-body{margin:0;background:#fff;color:var(--ink);font-family:"Jost",system-ui,sans-serif;font-size:16px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column}
-a{color:inherit}
-button{font:inherit;color:inherit}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ivory);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:16px;
+  line-height:1.58;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
 main{flex:1}
-.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:600}
-.ann{text-align:center;font-size:12px;letter-spacing:.14em;text-transform:uppercase;padding:9px 12px;border-bottom:1px solid #1f1d24;color:#b9b6bd;background:#000}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:6;background:#000;border-bottom:1px solid #1f1d24;display:flex;align-items:center;justify-content:center;min-height:92px;padding:10px 112px}
-header img{height:clamp(62px,12vw,96px);width:auto;display:block}
-.burger{position:absolute;left:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--bone);font-size:12px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;padding:10px 6px}
-.burger i{display:block;width:22px;height:2px;background:var(--bone);box-shadow:0 7px 0 var(--bone),0 -7px 0 var(--bone)}
-@media(max-width:700px){.burger span{display:none}header{padding:10px 96px}}
-.hr{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex}
-.ib{position:relative;background:none;border:0;color:var(--bone);padding:10px;cursor:pointer;display:flex}
-.bd{position:absolute;top:3px;right:1px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#fff;color:#000;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center}
-.sp{position:absolute;left:0;right:0;top:100%;background:#000;border-bottom:1px solid #1f1d24;padding:12px 20px 16px}
-.sp input{width:100%;background:#111;border:1px solid #2c2a33;color:var(--bone);font:inherit;font-size:16px;padding:12px 14px;border-radius:0;outline:none}
-.sp input:focus{border-color:#8a8690}
-.sr{max-width:700px;margin:0 auto}
-.sr a{display:flex;justify-content:space-between;width:100%;background:none;border:0;border-bottom:1px solid #1f1d24;color:var(--bone);padding:12px 4px;cursor:pointer;text-align:left;text-transform:lowercase;text-decoration:none}
-.sr a span+span{color:#a9a5ad;text-transform:none}
-.sr p{color:#a9a5ad;margin:10px 4px 0}
-.veil{position:fixed;inset:0;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.25s;z-index:20}
-.veil.on{opacity:1;pointer-events:auto}
-.drawer{position:fixed;top:0;bottom:0;left:0;width:min(320px,86vw);background:#000;color:var(--bone);z-index:21;transform:translateX(-100%);transition:transform .28s;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 26px 30px}
-.drawer.on{transform:none}
-.xb{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:14px;font-size:30px;line-height:1;border:0;background:none;color:inherit;cursor:pointer}
-.drawer h4{margin:30px 0 6px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#77717a;font-weight:500}
-.drawer h4:first-of-type{margin-top:40px}
-.drawer button.m,.drawer a{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #1f1d24;color:var(--bone);font-size:17px;padding:12px 0;text-decoration:none;cursor:pointer}
-.drawer button.m:hover,.drawer a:hover{color:#fff;padding-left:6px}
-.drawer button.m[aria-current="true"],.drawer a[aria-current="page"]{color:#fff;font-weight:600}
-.cart{position:fixed;top:0;bottom:0;right:0;width:min(420px,94vw);background:#fff;color:var(--ink);z-index:21;transform:translateX(100%);transition:transform .28s;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
-.cart.on{transform:none}
-.cart h3{margin:0;padding:20px 22px 14px;font-size:26px;border-bottom:1px solid var(--line)}
-.cart .xb{color:var(--ink)}
-#cbody{flex:1;overflow-y:auto;padding:6px 22px}
-.ci{display:flex;justify-content:space-between;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
-.cn b{font-weight:500;text-transform:lowercase;font-size:17px}
-.cd{color:var(--muted);font-size:14px;margin-top:3px;overflow-wrap:anywhere}
-.cr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;white-space:nowrap}
-.cr button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:13px;padding:0}
-.empty{color:var(--muted);padding:30px 0;text-align:center}
-.cf{padding:16px 22px calc(20px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#fff}
-.tot{display:flex;justify-content:space-between;font-size:18px;font-weight:500}
-.tot.sm{font-size:14px;color:var(--muted);font-weight:400}
-.cf .btn{display:block;width:100%;text-align:center;margin:10px 0 0;background:#000;color:#fff;border:1px solid #000;padding:13px 32px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;text-decoration:none}
-.cf .btn:hover{background:var(--wine);border-color:var(--wine)}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-.page-wrap{max-width:860px;margin:0 auto;padding:36px 20px 72px}
-.back-link{display:inline-block;color:var(--muted);text-decoration:underline;font-size:14px;margin-bottom:24px}
-.back-link:hover{color:var(--ink)}
-.page-head{text-align:center;padding-bottom:34px;border-bottom:1px solid var(--line)}
-.page-head h1{margin:0;font-size:clamp(40px,9vw,64px);line-height:.98;letter-spacing:.02em}
-.page-head p{margin:14px auto 0;max-width:560px;color:var(--muted);font-size:16px}
-.tally-section{margin-top:28px;width:100%}
-.tally-wrap{width:100%}
-.tally-wrap iframe{width:100%;max-width:100%;border:0;display:block}
-@media(max-width:600px){.page-wrap{padding:26px 16px 56px}}
-.page-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:32px}
-.cta-dark{display:inline-block;background:#000;color:#fff;text-decoration:none;font-size:13px;letter-spacing:.18em;text-transform:uppercase;padding:14px 28px;border:1px solid #000}
-.cta-dark:hover{background:var(--wine);border-color:var(--wine)}
-.cta-light{display:inline-block;background:#fff;color:var(--ink);text-decoration:none;font-size:13px;letter-spacing:.18em;text-transform:uppercase;padding:14px 28px;border:1px solid var(--ink)}
-.cta-light:hover{background:var(--ink);color:#fff}
-footer{text-align:center;font-size:12px;color:#77717a;padding:22px 20px 34px;border-top:1px solid #1f1d24;background:#000}
+a{color:inherit}
+.cond{font-family:"Bebas Neue","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.05em}
+.tap{transition:transform 95ms var(--ease-out),color .2s var(--ease-out),border-color .2s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+
+/* Barre de retour minimale et épurée (uniquement le bouton retour) */
+.standalone-topbar{
+  max-width:1240px;
+  margin:0 auto;
+  width:100%;
+  display:flex;
+  align-items:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 24px 8px;
+}
+@media(max-width:600px){
+  .standalone-topbar{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:6px 0;
+  color:var(--ivory);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-weight:500;
+  border-bottom:1px solid transparent;
+  transition:border-color .2s,color .2s;
+}
+.back-btn .arr{transition:transform .22s var(--ease-out)}
+.back-btn:hover{color:#fff;border-bottom-color:var(--ivory)}
+.back-btn:hover .arr{transform:translateX(-4px)}
+
+/* En-tête de la page placé tout en haut */
+.page-wrap{
+  max-width:1240px;
+  width:100%;
+  margin:0 auto;
+  padding:8px 24px 72px;
+}
+@media(max-width:600px){
+  .page-wrap{padding:6px 12px 48px}
+}
+
+.standalone-head{
+  text-align:center;
+  padding:10px 0 24px;
+  border-bottom:1px solid var(--line);
+}
+.standalone-head h1{
+  margin:0;
+  font-size:clamp(44px,7.8vw,80px);
+  line-height:.92;
+  color:#fff;
+  letter-spacing:.04em;
+}
+.standalone-head p{
+  margin:10px auto 0;
+  max-width:680px;
+  color:var(--muted);
+  font-size:16px;
+  line-height:1.55;
+}
+
+/* Zone Tally immersive : pas de barre de défilement interne, défilement direct sur le site */
+.tally-frame-wrap{
+  margin-top:20px;
+  width:100%;
+  position:relative;
+}
+.tally-frame-wrap iframe{
+  width:100%;
+  min-height:900px;
+  border:0;
+  display:block;
+  background:transparent;
+  overflow:hidden;
+}
+@media(max-width:600px){
+  .tally-frame-wrap{margin-top:14px}
+  .tally-frame-wrap iframe{min-height:850px}
+}
+
+footer{
+  text-align:center;
+  font-size:12px;
+  color:var(--subtle);
+  padding:24px 20px calc(32px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:#050507;
+  line-height:1.7;
+}
+footer a{color:var(--muted);text-underline-offset:3px;text-decoration:underline}
+footer a:hover{color:#fff}
+.foot-group{margin-top:10px}
+.foot-label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--subtle);margin-bottom:2px}
+.foot-links-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:6px}
 </style>
 </head>
 <body>
-<div class="ann">Sizing kit offert avec ton set</div>
-<header>
-<button class="burger" id="open" aria-label="Ouvrir le menu"><i></i><span>Menu</span></button>
-<a href="/" aria-label="Claw Lypso – Accueil"><img src="/img/logo.png" alt="Claw Lypso"></a>
-<div class="hr">
-<button class="ib" id="sbtn" aria-label="Rechercher"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
-<button class="ib" id="cbtn" aria-label="Panier"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="bd" id="bd" hidden>0</span></button>
-</div>
-<div class="sp" id="sp" hidden><input id="q" type="search" placeholder="Rechercher un set, un accessoire…" autocomplete="off"><div class="sr" id="sr"></div></div>
+
+<header class="standalone-topbar" aria-label="Navigation">
+  <a href="/" class="back-btn tap">
+    <span class="arr" aria-hidden="true">←</span>
+    <span>Retour à la boutique</span>
+  </a>
 </header>
 
-<div class="veil" id="veil"></div>
-<aside class="drawer" id="drawer" aria-label="Menu">
-<button class="xb" id="shut" aria-label="Fermer">×</button>
-<div id="dnav">
-<h4>Sets</h4>
-<a href="/#sets" class="cl">Tous les sets</a>
-<h4>Sur mesure</h4>
-<a href="/personnalisation.html" class="cl" aria-current="page">Personnalisation</a>
-<h4>Accessoires</h4>
-<a href="/?k=acc#sets" class="cl">Tous les accessoires</a>
-</div>
-<h4>Infos</h4>
-<a href="/#tailles" class="cl">Tutoriel</a>
-<a href="/#faq" class="cl">Questions</a>
-<a href="/#contact" class="cl">Contact</a>
-</aside>
-
-<aside class="cart" id="cart" aria-label="Panier">
-<button class="xb" id="cshut" aria-label="Fermer">×</button>
-<h3 class="cond">Ma commande</h3>
-<div id="cbody"></div>
-<div class="cf" id="cf">
-<div class="tot"><span>Sous-total</span><span id="tot">0,00 €</span></div>
-<div class="tot sm"><span id="shl">Livraison</span><span id="shp"></span></div>
-<div class="tot"><span>Total</span><span id="gt"></span></div>
-<a class="btn" href="/#sets">Retourner à la boutique</a>
-</div>
-</aside>
-
 <main>
-<div class="page-wrap">
-<a href="/" class="back-link">← Retour à l’accueil</a>
-<section class="page-head">
-<h1 class="cond">Personnalisation</h1>
-<p>Un set imaginé selon tes envies, tes couleurs, ta forme et tes tailles. Décris ton projet sur mesure ici.</p>
-</section>
+  <div class="page-wrap">
+    <section class="standalone-head">
+      <h1 class="cond">Personnalisation</h1>
+      <p>Un set imaginé selon tes envies, tes couleurs, ta forme et tes tailles. Décris ton projet pour recevoir ton devis personnalisé.</p>
+    </section>
 
-<section class="tally-section" aria-label="Formulaire de personnalisation">
-<div class="tally-wrap" id="tally-form-container">
-<iframe
-  data-tally-src="https://tally.so/embed/db657z?alignLeft=1&hideTitle=1&dynamicHeight=1"
-  loading="lazy"
-  width="100%"
-  height="500"
-  frameborder="0"
-  marginheight="0"
-  marginwidth="0"
-  title="Formulaire de personnalisation – Claw Lypso"
-></iframe>
-</div>
-<div class="page-actions">
-<a class="cta-dark" href="/#sets">Voir le catalogue</a>
-<a class="cta-light" href="/">Retour à l’accueil</a>
-</div>
-</section>
-</div>
+    <div class="tally-frame-wrap">
+      <iframe
+        id="tally-iframe"
+        data-tally-src="https://tally.so/embed/db657z?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1"
+        loading="lazy"
+        width="100%"
+        height="900"
+        frameborder="0"
+        marginheight="0"
+        marginwidth="0"
+        scrolling="no"
+        title="Formulaire de personnalisation – Claw Lypso"
+      ></iframe>
+    </div>
+  </div>
 </main>
 
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main<br>
+  <div class="foot-group">
+    <span class="foot-label">Commandes</span>
+    <div class="foot-links-row">
+      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+    </div>
+  </div>
+  <div class="foot-links-row">
+    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+  </div>
+</footer>
+
+<!-- Gestionnaire de redimensionnement dynamique Tally sans défilement interne -->
 <script>
+window.addEventListener("message", function(e) {
+  if (!e || !e.data) return;
+  var ifr = document.getElementById("tally-iframe");
+  if (!ifr) return;
+
+  if (typeof e.data === "string" && e.data.indexOf("[iFrameSizer]") > -1) {
+    var parts = e.data.split(":");
+    if (parts.length >= 2) {
+      var h = parseInt(parts[1], 10);
+      if (h > 200) {
+        ifr.style.height = h + "px";
+        ifr.setAttribute("height", String(h));
+      }
+    }
+  } else if (typeof e.data === "object") {
+    if (e.data.event === "Tally.FormLoaded" || e.data.event === "Tally.FormPageView") {
+      var rect = ifr.getBoundingClientRect();
+      if (rect.top < -50) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - 20), behavior: "smooth" });
+      }
+    }
+  }
+});
+
 (function(){
-var d=document,w="https://tally.so/widgets/embed.js",v=function(){"undefined"!=typeof Tally?Tally.loadEmbeds():d.querySelectorAll("iframe[data-tally-src]:not([src])").forEach(function(e){e.src=e.dataset.tallySrc})};
-if("undefined"!=typeof Tally)v();
-else if(d.querySelector('script[src="'+w+'"]')==null){var s=d.createElement("script");s.src=w;s.onload=v;s.onerror=v;d.body.appendChild(s);}
-})();
-</script>
-
-<footer>© 2026 Claw Lypso · Press-on nails faits main en France<br><a href="/mentions.html">Mentions légales</a> · <a href="/cgv.html">Conditions de vente</a></footer>
-
-<script>
-(function(){
-var $=function(i){return document.getElementById(i)};
-var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
-var money=function(p){return p.toFixed(2).replace(".",",")+" €"};
-var price=function(p){return p?money(p):"sur devis"};
-var ITEMS=[],SHIP=4.9,SHIPLABEL="Livraison en Lettre Suivie";
-
-function openMenu(){$("drawer").classList.add("on");$("veil").classList.add("on")}
-function openCart(){renderCart();$("cart").classList.add("on");$("veil").classList.add("on")}
-function shut(){["drawer","cart"].forEach(function(i){$(i).classList.remove("on")});$("veil").classList.remove("on")}
-$("open").onclick=openMenu;$("shut").onclick=shut;$("cshut").onclick=shut;$("veil").onclick=shut;$("cbtn").onclick=openCart;
-[].forEach.call(document.querySelectorAll(".cl"),function(a){a.addEventListener("click",shut)});
-
-var cart=[];try{cart=JSON.parse(localStorage.getItem("cl_cart")||"[]")}catch(e){cart=[]}
-function save(){try{localStorage.setItem("cl_cart",JSON.stringify(cart))}catch(e){}}
-function lines(it){
-if(it.k!=="set")return["Accessoire"];
-var l=[it.shape+" · "+it.len.toLowerCase()];
-if(it.mode==="kit")l.push("Sizing kit offert (tailles à me donner après)");
-else{l.push("Tailles en "+(it.unit==="mm"?"millimètres":"numéros de capsules"));
-it.sz.forEach(function(h,i){l.push((i?"Main droite : ":"Main gauche : ")+h.join(" · "))})}
-if(it.req)l.push("Demande : "+it.req);
-return l}
-function renderCart(){
-var t=cart.reduce(function(s,it){return s+it.p},0),sh=cart.length?SHIP:0;
-$("cbody").innerHTML=cart.length?cart.map(function(it){return '<div class="ci"><div class="cn"><b>'+esc(it.n)+'</b><div class="cd">'+lines(it).map(esc).join("<br>")+'</div></div><div class="cr"><span>'+money(it.p)+'</span><button data-r="'+it.id+'">Retirer</button></div></div>'}).join(""):'<p class="empty">Ta commande est vide.</p>';
-$("tot").textContent=money(t);$("shl").textContent=SHIPLABEL;$("shp").textContent=money(sh);$("gt").textContent=money(t+sh);
-$("bd").hidden=!cart.length;$("bd").textContent=cart.length;$("cf").hidden=!cart.length}
-$("cbody").onclick=function(e){var b=e.target.closest("button[data-r]");if(!b)return;cart=cart.filter(function(it){return String(it.id)!==b.dataset.r});save();renderCart()};
-
-$("sbtn").onclick=function(){var p=$("sp");p.hidden=!p.hidden;if(!p.hidden)$("q").focus()};
-$("q").oninput=function(){var q=this.value.trim().toLowerCase();
-$("sr").innerHTML=q?(ITEMS.filter(function(x){return (x.n+" "+x.c).toLowerCase().indexOf(q)>-1}).map(function(x){return '<a href="/#sets"><span>'+esc(x.n)+'</span><span>'+price(x.p)+'</span></a>'}).join("")||"<p>Aucun résultat</p>"):""};
-
-fetch("/products.json").then(function(r){return r.json()}).then(function(C){
-ITEMS=C.items||[];
-if(C.shipping){SHIP=C.shipping.price;SHIPLABEL=C.shipping.label}
-var uniq=function(k){return ITEMS.filter(function(x){return x.k===k&&x.c}).map(function(x){return x.c}).filter(function(v,i,a){return a.indexOf(v)===i})};
-var h='<h4>Sets</h4><a href="/#sets" class="cl">Tous les sets</a>';
-var cs=uniq("set");if(cs.length)h+='<h4>Collections</h4>'+cs.map(function(c){return '<a href="/?k=set&c='+encodeURIComponent(c)+'#sets" class="cl">'+esc(c)+'</a>'}).join("");
-h+='<h4>Sur mesure</h4><a href="/personnalisation.html" class="cl" aria-current="page">Personnalisation</a>';
-h+='<h4>Accessoires</h4><a href="/?k=acc#sets" class="cl">Tous les accessoires</a>'+uniq("acc").map(function(c){return '<a href="/?k=acc&c='+encodeURIComponent(c)+'#sets" class="cl">'+esc(c)+'</a>'}).join("");
-$("dnav").innerHTML=h;
-[].forEach.call($("dnav").querySelectorAll(".cl"),function(a){a.addEventListener("click",shut)});
-renderCart();
-}).catch(function(){renderCart()});
+  var d=document,w="https://tally.so/widgets/embed.js",v=function(){
+    if(typeof Tally !== "undefined"){
+      Tally.loadEmbeds();
+    } else {
+      d.querySelectorAll("iframe[data-tally-src]:not([src])").forEach(function(e){
+        e.src = e.dataset.tallySrc;
+      });
+    }
+  };
+  if(typeof Tally !== "undefined") v();
+  else if(d.querySelector('script[src="'+w+'"]') == null){
+    var s = d.createElement("script");
+    s.src = w;
+    s.onload = v;
+    s.onerror = v;
+    d.body.appendChild(s);
+  }
 })();
 </script>
 </body>

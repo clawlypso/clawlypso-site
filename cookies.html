@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Politique de cookies – Clawlypso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --bg-elev:#111115;
+  --surface:#17171d;
+  --ivory:#f3f1ed;
+  --muted:#b6b1bb;
+  --subtle:#7e7a85;
+  --line:rgba(243,241,237,0.1);
+  --line-strong:rgba(243,241,237,0.26);
+  --wine:#6d0f23;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ivory);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:16px;
+  line-height:1.68;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+main{flex:1}
+a{color:inherit}
+.cond{font-family:"Bebas Neue","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.05em}
+.tap{transition:transform 95ms var(--ease-out),color .2s var(--ease-out),border-color .2s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+
+.standalone-topbar{
+  max-width:1160px;
+  margin:0 auto;
+  width:100%;
+  display:flex;
+  align-items:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 24px 8px;
+}
+@media(max-width:600px){
+  .standalone-topbar{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:6px 0;
+  color:var(--ivory);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-weight:500;
+  border-bottom:1px solid transparent;
+  transition:border-color .2s,color .2s;
+}
+.back-btn .arr{transition:transform .22s var(--ease-out)}
+.back-btn:hover{color:#fff;border-bottom-color:var(--ivory)}
+.back-btn:hover .arr{transform:translateX(-4px)}
+
+.doc-wrap{
+  max-width:880px;
+  width:100%;
+  margin:0 auto;
+  padding:12px 24px 72px;
+}
+@media(max-width:600px){
+  .doc-wrap{padding:8px 16px 52px}
+}
+
+.doc-head{
+  text-align:center;
+  padding:12px 0 32px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:32px;
+}
+.doc-head h1{
+  margin:0;
+  font-size:clamp(40px,7.5vw,70px);
+  line-height:.95;
+  color:#fff;
+  letter-spacing:.04em;
+}
+.doc-head p{
+  margin:12px auto 0;
+  max-width:660px;
+  color:var(--muted);
+  font-size:15px;
+}
+
+.legal-section{
+  background:var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:28px 24px;
+  margin-bottom:24px;
+}
+@media(min-width:680px){
+  .legal-section{padding:34px 36px}
+}
+.legal-section h2{
+  margin:0 0 16px;
+  font-size:clamp(22px,3.5vw,28px);
+  color:#fff;
+  line-height:1.15;
+  border-bottom:1px solid var(--line);
+  padding-bottom:10px;
+}
+.legal-section p{
+  margin:0 0 14px;
+  color:var(--muted);
+}
+.legal-section p strong{
+  color:var(--ivory);
+}
+.legal-section ul{
+  margin:0 0 14px;
+  padding-left:22px;
+  color:var(--muted);
+}
+.legal-section li{
+  margin-bottom:6px;
+}
+.notice-box{
+  background:rgba(243,241,237,0.04);
+  border-left:3px solid var(--ivory);
+  padding:14px 18px;
+  margin:18px 0;
+  border-radius:0 var(--r) var(--r) 0;
+  font-size:14px;
+  color:var(--muted);
+}
+.table-scroll{overflow-x:auto}
+.cookie-table{
+  width:100%;
+  border-collapse:collapse;
+  margin:16px 0;
+  font-size:14px;
+  min-width:580px;
+}
+.cookie-table th, .cookie-table td{
+  padding:12px 14px;
+  border:1px solid var(--line);
+  text-align:left;
+  vertical-align:top;
+}
+.cookie-table th{
+  background:var(--surface);
+  color:#fff;
+  font-weight:600;
+}
+.cookie-table td{
+  color:var(--muted);
+}
+
+footer{
+  text-align:center;
+  font-size:13px;
+  color:var(--subtle);
+  padding:32px 20px calc(36px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:#050507;
+  line-height:1.7;
+}
+footer a{color:var(--muted);text-underline-offset:3px;text-decoration:underline}
+footer a:hover{color:#fff}
+.foot-group{margin-top:10px}
+.foot-label{
+  display:block;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--subtle);
+  margin-bottom:2px;
+}
+.foot-links-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px 16px;
+  margin-top:6px;
+}
+</style>
+</head>
+<body>
+
+<header class="standalone-topbar" aria-label="Navigation">
+  <a href="/" class="back-btn tap">
+    <span class="arr" aria-hidden="true">←</span>
+    <span>Retour à la boutique</span>
+  </a>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <header class="doc-head">
+      <h1 class="cond">Politique de cookies</h1>
+      <p>Dernière mise à jour : 18 décembre 2026. Résultat de l’audit technique des mécanismes de stockage, cookies et requêtes tierces réellement présents dans le code de <strong>clawlypso.fr</strong>.</p>
+    </header>
+
+    <!-- 1. Définition -->
+    <section class="legal-section">
+      <h2 class="cond">1. Cookies, stockage local et scripts tiers</h2>
+      <p>Un cookie est un petit fichier texte enregistré par le navigateur lors de la consultation d’un site internet. Les mécanismes de stockage local du navigateur (<code>localStorage</code> et <code>sessionStorage</code>) permettent également de conserver des données techniques sur votre appareil, comme le contenu de votre panier.</p>
+    </section>
+
+    <!-- 2. Absence de traceurs publicitaires ou analytiques -->
+    <section class="legal-section">
+      <h2 class="cond">2. Aucun outil publicitaire ni de mesure d’audience</h2>
+      <div class="notice-box">
+        L’audit du code source du site confirme qu’il n’intègre <strong>aucun cookie publicitaire</strong>, <strong>aucun pixel de suivi</strong> (pas de Meta Pixel, pas de TikTok Pixel) et <strong>aucun outil de mesure d’audience tiers</strong> (pas de Google Analytics).
+      </div>
+    </section>
+
+    <!-- 3. Inventaire technique réel -->
+    <section class="legal-section">
+      <h2 class="cond">3. Inventaire réel des éléments détectés dans le code</h2>
+      <p>Le tableau ci-dessous recense fidèlement l’ensemble des mécanismes de stockage et ressources externes chargées par les pages du site :</p>
+
+      <div class="table-scroll">
+        <table class="cookie-table">
+          <thead>
+            <tr>
+              <th>Élément / Service</th>
+              <th>Type / Émetteur</th>
+              <th>Déclenchement &amp; Finalité</th>
+              <th>Durée / Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><code>cl_cart</code></strong></td>
+              <td><code>localStorage</code><br>Clawlypso (<code>index.html</code>)</td>
+              <td>Mémorise les articles ajoutés au panier (forme, longueur, tailles, demande) afin de les conserver lors de la navigation.</td>
+              <td>Persiste dans le navigateur jusqu’à validation ou suppression du panier. Strictement nécessaire au panier.</td>
+            </tr>
+            <tr>
+              <td><strong><code>cl_edit_cart</code></strong></td>
+              <td><code>sessionStorage</code><br>Clawlypso (<code>preview-editorial/index.html</code>)</td>
+              <td>Mémorise le panier pendant la session active sur la version éditoriale du site.</td>
+              <td>Effacé à la fermeture de l’onglet. Strictement nécessaire au panier.</td>
+            </tr>
+            <tr>
+              <td><strong><code>__stripe_mid</code> et <code>__stripe_sid</code></strong></td>
+              <td>Cookies tiers/first-party<br>Stripe (<code>js.stripe.com/v3/</code>)</td>
+              <td>Chargé <strong>uniquement à l’étape de paiement</strong> dans <code>index.html</code> (pas sur la simple visite). Sert à sécuriser la transaction et prévenir la fraude bancaire.</td>
+              <td><code>__stripe_mid</code> : 1 an.<br><code>__stripe_sid</code> : ~30 minutes.<br>Non utilisés à des fins publicitaires.</td>
+            </tr>
+            <tr>
+              <td><strong>Formulaire Tally</strong></td>
+              <td>Iframe &amp; script externe<br>Tally BV (<code>tally.so/embed/db657z</code>, <code>widgets/embed.js</code>)</td>
+              <td>Chargé <strong>uniquement sur la page Personnalisation</strong>. Permet l’affichage et la soumission du formulaire de devis sur mesure (sans pistage publicitaire selon Tally BV).</td>
+              <td>Stockage technique éventuel de session lors de l’utilisation du formulaire.</td>
+            </tr>
+            <tr>
+              <td><strong>Google Fonts</strong></td>
+              <td>Requête HTTP externe<br>Google LLC (<code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>)</td>
+              <td>Chargé sur l’ensemble des pages pour l’affichage des polices typographiques (<em>Bebas Neue</em>, <em>Barlow Condensed</em>, <em>Jost</em>, <em>Playfair Display</em>).</td>
+              <td>Ne dépose pas de cookie publicitaire, mais transmet l’adresse IP et les en-têtes du navigateur vers Google LLC (États-Unis).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Gestion du consentement et points d'attention -->
+    <section class="legal-section">
+      <h2 class="cond">4. Bannière de consentement et points d’attention</h2>
+      <p>En application de l’article 82 de la loi Informatique et Libertés et des recommandations de la CNIL, les traceurs strictement nécessaires à la fourniture d’un service expressément demandé par la cliente (tels que <code>cl_cart</code> / <code>cl_edit_cart</code> pour le panier) sont exemptés de consentement préalable.</p>
+      <div class="notice-box">
+        <strong>Transparence sur l’absence actuelle de bannière :</strong> Aucun outil publicitaire ou analytique n’étant présent, aucune bannière de gestion de consentement publicitaire n’est actuellement installée. Toutefois, deux points techniques font l’objet d’une attention particulière :
+        <ul style="margin:8px 0 0;padding-left:20px">
+          <li><strong>Google Fonts :</strong> un auto-hébergement local des fichiers de polices est recommandé afin d’éviter toute transmission d’adresse IP vers les serveurs américains de Google LLC sans consentement préalable.</li>
+          <li><strong>Cookies Stripe (<code>__stripe_mid</code>, <code>__stripe_sid</code>) :</strong> bien que dédiés à la sécurité du paiement et chargés uniquement lors du passage en caisse, leur qualification exacte au regard de l’exemption de consentement doit être suivie avec vigilance (notamment la durée d’un an de <code>__stripe_mid</code>).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 5. Paramétrage navigateur et contact -->
+    <section class="legal-section">
+      <h2 class="cond">5. Gérer ou supprimer les données locales dans votre navigateur</h2>
+      <p>Vous pouvez à tout moment bloquer ou supprimer les cookies et données de stockage local depuis les paramètres de votre navigateur :</p>
+      <ul>
+        <li><strong>Safari :</strong> Réglages &gt; Safari &gt; Avancé &gt; Données de sites web (ou Réglages &gt; Confidentialité).</li>
+        <li><strong>Google Chrome :</strong> Paramètres &gt; Confidentialité et sécurité &gt; Cookies et autres données des sites.</li>
+        <li><strong>Mozilla Firefox :</strong> Paramètres &gt; Vie privée et sécurité &gt; Cookies et données de sites.</li>
+        <li><strong>Microsoft Edge :</strong> Paramètres &gt; Cookies et autorisations de site.</li>
+      </ul>
+      <p>La désactivation complète du stockage local peut empêcher le bon fonctionnement du panier d’achat.</p>
+      <p>Pour toute question : <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a>.</p>
+    </section>
+  </article>
+</main>
+
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main<br>
+  <div class="foot-group">
+    <span class="foot-label">Commandes</span>
+    <div class="foot-links-row">
+      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+    </div>
+  </div>
+  <div class="foot-links-row">
+    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+  </div>
+</footer>
+
+</body>
+</html>

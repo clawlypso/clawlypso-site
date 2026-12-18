@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claw Lypso – Press-on nails faits main</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#08080a;
+  --bg-elev:#101013;
+  --surface:#16161b;
+  --ivory:#f2f0ec;
+  --muted:#9e99a2;
+  --subtle:#6e6a73;
+  --line:rgba(242,240,236,0.09);
+  --line-strong:rgba(242,240,236,0.22);
+  /* Accent bordeaux réservé strictement aux actions clés */
+  --wine:#6d0f23;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --ease-drawer:cubic-bezier(0.32,0.72,0,1);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{
+  scroll-behavior:smooth;
+  scroll-padding-top:88px;
+  background:var(--bg);
+  -webkit-text-size-adjust:100%;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ivory);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:16px;
+  line-height:1.58;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  -webkit-tap-highlight-color:transparent;
+  overflow-x:hidden;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{touch-action:manipulation}
+.tabular{font-variant-numeric:tabular-nums}
+
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.card:focus-visible{
+  outline:1.5px solid var(--ivory);
+  outline-offset:2px;
+}
+
+.cond{
+  font-family:"Bebas Neue","Arial Narrow",sans-serif;
+  text-transform:uppercase;
+  font-weight:400;
+  letter-spacing:.05em;
+}
+
+.tap{transition:transform 95ms var(--ease-out),background .18s var(--ease-out),border-color .18s var(--ease-out),color .18s var(--ease-out),opacity .18s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+
+/* Bandeau supérieur sobre */
+.ann{
+  overflow:hidden;
+  white-space:nowrap;
+  font-size:11px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  padding:8px 0;
+  border-bottom:1px solid var(--line);
+  color:var(--muted);
+  background:#050507;
+}
+.ann-track{display:inline-flex;width:max-content;animation:ann-scroll 46s linear infinite;will-change:transform}
+.ann:hover .ann-track{animation-play-state:paused}
+.ann-half{display:flex;align-items:center;flex-shrink:0}
+.ann-half span{padding:0 18px}
+.ann-half .ann-sep{padding:0 2px;opacity:.4}
+@keyframes ann-scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* Header sticky (logo strictement inchangé) */
+header{
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:rgba(8,8,10,0.88);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line);
+  padding-top:env(safe-area-inset-top,0px);
+}
+.header-inner{
+  max-width:1240px;
+  margin:0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  min-height:74px;
+  padding:8px 92px;
+}
+@media(min-width:768px){
+  .header-inner{min-height:86px;padding:10px 120px}
+}
+header img{
+  height:clamp(54px,9vw,84px);
+  width:auto;
+  display:block;
+}
+.burger{
+  position:absolute;
+  left:12px;
+  top:50%;
+  transform:translateY(-50%);
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  background:none;
+  border:0;
+  color:var(--ivory);
+  font-size:12px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  cursor:pointer;
+  min-height:44px;
+  min-width:44px;
+  padding:8px 10px;
+}
+.burger i{display:block;width:20px;height:1.5px;background:var(--ivory);box-shadow:0 6px 0 var(--ivory),0 -6px 0 var(--ivory)}
+@media(max-width:700px){.burger span{display:none}}
+
+.hr{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;gap:4px}
+.ib{
+  position:relative;
+  background:none;
+  border:0;
+  color:var(--ivory);
+  min-width:44px;
+  min-height:44px;
+  padding:10px;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.bd{
+  position:absolute;
+  top:5px;
+  right:4px;
+  min-width:17px;
+  height:17px;
+  padding:0 5px;
+  border-radius:9px;
+  background:var(--wine);
+  color:#fff;
+  font-size:11px;
+  font-weight:600;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* Recherche */
+.sp{
+  position:absolute;
+  left:0;
+  right:0;
+  top:100%;
+  background:rgba(12,12,15,0.97);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line-strong);
+  padding:14px 20px 18px;
+  box-shadow:0 24px 48px rgba(0,0,0,0.65);
+}
+.sp input{
+  width:100%;
+  max-width:700px;
+  display:block;
+  margin:0 auto;
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  color:var(--ivory);
+  font-size:16px;
+  padding:12px 14px;
+  border-radius:0;
+  outline:none;
+}
+.sp input:focus{border-color:var(--ivory)}
+.sr{max-width:700px;margin:6px auto 0}
+.sr button{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  width:100%;
+  min-height:46px;
+  background:none;
+  border:0;
+  border-bottom:1px solid var(--line);
+  color:var(--ivory);
+  padding:10px 4px;
+  cursor:pointer;
+  text-align:left;
+  text-transform:lowercase;
+}
+.sr button span+span{color:var(--muted);text-transform:none}
+.sr p{color:var(--muted);margin:10px 4px 0;font-size:14px}
+
+/* Voile & Tiroirs */
+.veil{
+  position:fixed;
+  inset:0;
+  background:rgba(4,4,6,0.72);
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .26s var(--ease-out);
+  z-index:30;
+}
+.veil.on{opacity:1;pointer-events:auto}
+
+.drawer{
+  position:fixed;
+  top:0;
+  bottom:0;
+  left:0;
+  width:min(330px,86vw);
+  background:var(--bg-elev);
+  color:var(--ivory);
+  border-right:1px solid var(--line);
+  z-index:35;
+  transform:translate3d(-100%,0,0);
+  transition:transform .38s var(--ease-drawer);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:calc(20px + env(safe-area-inset-top,0px)) 24px 36px;
+}
+.drawer.on{transform:translate3d(0,0,0)}
+.xb{
+  position:absolute;
+  top:calc(10px + env(safe-area-inset-top,0px));
+  right:12px;
+  min-width:44px;
+  min-height:44px;
+  font-size:26px;
+  line-height:1;
+  border:0;
+  background:none;
+  color:inherit;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.drawer h4{
+  margin:28px 0 8px;
+  font-size:11px;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--subtle);
+  font-weight:500;
+}
+.drawer h4:first-of-type{margin-top:38px}
+.drawer button.m,.drawer a{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  min-height:46px;
+  text-align:left;
+  background:none;
+  border:0;
+  border-bottom:1px solid var(--line);
+  color:var(--ivory);
+  font-size:16px;
+  padding:10px 0;
+  text-decoration:none;
+  cursor:pointer;
+  transition:padding-left .16s var(--ease-out),color .16s var(--ease-out);
+}
+@media(hover:hover){
+  .drawer button.m:hover,.drawer a:hover{color:#fff;padding-left:6px}
+}
+.drawer button.m[aria-current="true"]{color:#fff;font-weight:600;border-bottom-color:var(--ivory)}
+
+/* Panier cohérent sombre épuré */
+.cart{
+  position:fixed;
+  top:0;
+  bottom:0;
+  right:0;
+  width:min(430px,95vw);
+  background:var(--bg-elev);
+  color:var(--ivory);
+  border-left:1px solid var(--line);
+  z-index:35;
+  transform:translate3d(100%,0,0);
+  transition:transform .38s var(--ease-drawer);
+  display:flex;
+  flex-direction:column;
+  padding-top:env(safe-area-inset-top,0px);
+  overscroll-behavior:contain;
+}
+.cart.on{transform:translate3d(0,0,0)}
+.cart h3{
+  margin:0;
+  padding:20px 22px 14px;
+  font-size:28px;
+  border-bottom:1px solid var(--line);
+}
+#cbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 22px}
+.ci{
+  display:flex;
+  justify-content:space-between;
+  gap:14px;
+  padding:16px 0;
+  border-bottom:1px solid var(--line);
+}
+.cn b{font-family:"Playfair Display",Georgia,serif;font-weight:400;text-transform:lowercase;font-size:18px;color:#fff}
+.cd{color:var(--muted);font-size:13px;margin-top:4px;overflow-wrap:anywhere;line-height:1.45}
+.cr{display:flex;flex-direction:column;align-items:flex-end;gap:8px;white-space:nowrap}
+.cr span{font-weight:500}
+.cr button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:13px;padding:4px 0;min-height:36px}
+.empty{color:var(--muted);padding:44px 0;text-align:center}
+
+.cf{
+  padding:16px 22px calc(20px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:var(--surface);
+}
+.tot{display:flex;justify-content:space-between;font-size:16px;font-weight:500;padding:2px 0}
+.tot.sm{font-size:14px;color:var(--muted);font-weight:400}
+.cf .btn{
+  display:block;
+  width:100%;
+  text-align:center;
+  margin:14px 0 0;
+  min-height:48px;
+  padding:13px 24px;
+  background:var(--ivory);
+  color:#08080a;
+  border:1px solid var(--ivory);
+  font-size:18px;
+  letter-spacing:.08em;
+}
+@media(hover:hover){
+  .cf .btn:hover:not(:disabled){background:var(--wine);border-color:var(--wine);color:#fff}
+}
+.cf .btn:disabled{background:#232329;border-color:var(--line);color:var(--subtle);cursor:not-allowed}
+.cart .vw{flex:1;overflow-y:auto;overscroll-behavior:contain}
+
+/* Hero éditorial haute beauté */
+.hero{
+  position:relative;
+  height:min(76vh,640px);
+  min-height:430px;
+  background:#050507;
+  overflow:hidden;
+  border-bottom:1px solid var(--line);
+}
+.slides{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
+.slides::-webkit-scrollbar{display:none}
+.slides img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center}
+.hero::after{
+  content:"";
+  position:absolute;
+  inset:auto 0 0 0;
+  height:56%;
+  background:linear-gradient(180deg,transparent 0%,rgba(8,8,10,0.45) 48%,rgba(8,8,10,0.90) 100%);
+  pointer-events:none;
+}
+.cap{
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:44px;
+  text-align:center;
+  color:#fff;
+  z-index:2;
+  padding:0 20px;
+}
+.cap h1{
+  margin:0 auto 18px;
+  max-width:15ch;
+  font-size:clamp(40px,7.5vw,68px);
+  line-height:0.95;
+  letter-spacing:.04em;
+  text-wrap:balance;
+}
+.cta{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:46px;
+  background:var(--ivory);
+  color:#08080a;
+  text-decoration:none;
+  font-size:19px;
+  letter-spacing:.08em;
+  padding:11px 34px;
+  border:1px solid var(--ivory);
+}
+@media(hover:hover){.cta:hover{background:var(--wine);border-color:var(--wine);color:#fff}}
+
+.dots{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:8px;z-index:2}
+.dots button{
+  width:26px;
+  height:26px;
+  background:none;
+  border:0;
+  padding:0;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.dots b{display:block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.32);transition:transform .22s var(--ease-out),background .22s var(--ease-out)}
+.dots button.on b{background:#fff;transform:scale(1.28)}
+
+/* Conteneurs & Sections */
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:16px;
+  padding:56px 0 24px;
+}
+.head h2{margin:0;font-size:clamp(36px,6.5vw,58px);line-height:.95;color:var(--ivory)}
+.head.s h2{font-size:clamp(32px,6vw,50px)}
+.viewall{
+  background:transparent;
+  color:var(--ivory);
+  border:1px solid var(--line-strong);
+  font-size:18px;
+  letter-spacing:.06em;
+  min-height:44px;
+  padding:8px 22px;
+  cursor:pointer;
+  white-space:nowrap;
+}
+@media(hover:hover){.viewall:hover{background:var(--ivory);color:#08080a}}
+
+/* Filtres épurés */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chip{
+  font-size:12px;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  min-height:42px;
+  padding:9px 18px;
+  border:1px solid var(--line);
+  background:transparent;
+  color:var(--muted);
+  cursor:pointer;
+}
+.chip[aria-pressed="true"]{
+  background:var(--ivory);
+  border-color:var(--ivory);
+  color:#08080a;
+}
+@media(hover:hover){.chip:hover:not([aria-pressed="true"]){border-color:var(--line-strong);color:var(--ivory)}}
+
+.tools{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 0;
+  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
+  font-size:14px;
+  color:var(--muted);
+}
+select{
+  appearance:none;
+  -webkit-appearance:none;
+  color:var(--ivory);
+  background:var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239e99a2' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border:1px solid var(--line-strong);
+  padding:8px 32px 8px 12px;
+  min-height:40px;
+  border-radius:0;
+  cursor:pointer;
+}
+
+/* Cartes produits pures — photographies dégagées sans badges ni superposition */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(256px,1fr));
+  gap:34px 22px;
+  padding:28px 0 48px;
+}
+@media(max-width:560px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}
+}
+
+.card{
+  cursor:pointer;
+  text-align:left;
+  display:flex;
+  flex-direction:column;
+  transition:transform .24s var(--ease-out);
+}
+@media(hover:hover){
+  .card:hover{transform:translateY(-2px)}
+  .card:hover .img{border-color:var(--line-strong)}
+  .card:hover .img img{transform:scale(1.025)}
+}
+
+.img{
+  position:relative;
+  aspect-ratio:4/5;
+  background:var(--surface);
+  border:1px solid var(--line);
+  overflow:hidden;
+  transition:border-color .22s var(--ease-out);
+}
+.img img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  transition:transform .52s var(--ease-out);
+}
+
+.card-meta{
+  margin:11px 0 2px;
+  font-size:11px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--subtle);
+}
+.card-foot{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:10px;
+}
+.card h3{
+  margin:0;
+  font-family:"Playfair Display",Georgia,serif;
+  font-weight:400;
+  font-size:18px;
+  text-transform:lowercase;
+  color:var(--ivory);
+  line-height:1.28;
+}
+.card .price{
+  font-family:"Jost",system-ui,sans-serif;
+  font-size:14px;
+  font-weight:500;
+  color:#c5c0c8;
+  white-space:nowrap;
+}
+
+/* FAQ & Contact */
+.faq{max-width:740px;margin:0 auto;padding:60px 20px}
+.faq h2{text-align:center;font-size:clamp(34px,6vw,48px);margin:0 0 28px;color:var(--ivory)}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{
+  cursor:pointer;
+  font-size:14px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  font-weight:500;
+  color:var(--ivory);
+  list-style:none;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:16px;
+}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--muted);font-size:20px;line-height:1;transition:transform .22s var(--ease-out),color .22s var(--ease-out)}
+details[open] summary::after{transform:rotate(45deg);color:var(--ivory)}
+details p{margin:12px 0 0;color:var(--muted);font-size:15px;line-height:1.6}
+
+.contact{
+  text-align:center;
+  padding:64px 20px;
+  border-top:1px solid var(--line);
+  background:var(--bg);
+}
+.contact h2{margin:0 0 10px;font-size:clamp(34px,6vw,48px);color:var(--ivory)}
+.contact p{margin:4px 0;color:var(--muted)}
+.contact-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:24px}
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:46px;
+  padding:12px 28px;
+  border:1px solid var(--line-strong);
+  color:var(--ivory);
+  background:transparent;
+  text-decoration:none;
+  font-size:12px;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  cursor:pointer;
+}
+@media(hover:hover){.btn:hover{background:var(--ivory);color:#08080a}}
+
+footer{
+  text-align:center;
+  font-size:12px;
+  color:var(--subtle);
+  padding:28px 20px calc(36px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:#050507;
+  line-height:1.9;
+}
+footer a{text-decoration:underline;text-underline-offset:3px}
+.compare-strip{
+  margin-top:14px;
+  padding-top:14px;
+  border-top:1px solid var(--line);
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:10px 18px;
+  font-size:12px;
+  color:var(--muted);
+}
+
+/* Fiche Produit (Modale animée @starting-style + Tiroir bas iPhone) */
+dialog{
+  padding:0;
+  margin:auto;
+  max-width:940px;
+  width:calc(100% - 24px);
+  max-height:calc(100dvh - 24px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  background:var(--bg-elev);
+  color:var(--ivory);
+  border:1px solid var(--line-strong);
+  opacity:0;
+  transform:translateY(10px) scale(0.97);
+  filter:blur(3px);
+  transition:opacity .26s var(--ease-out),transform .3s var(--ease-out),filter .26s var(--ease-out),display .26s allow-discrete,overlay .26s allow-discrete;
+}
+dialog[open]{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+@starting-style{
+  dialog[open]{opacity:0;transform:translateY(10px) scale(0.97);filter:blur(3px)}
+}
+dialog::backdrop{background:rgba(4,4,6,0.8);backdrop-filter:blur(6px)}
+
+.sheet-grip{display:none}
+@media(max-width:767px){
+  dialog{
+    margin:auto 0 0 0;
+    width:100%;
+    max-width:100%;
+    max-height:91dvh;
+    border-left:0;
+    border-right:0;
+    border-bottom:0;
+    transform:translate3d(0,100%,0);
+    filter:none;
+    transition:transform .38s var(--ease-drawer),opacity .24s var(--ease-out),display .38s allow-discrete,overlay .38s allow-discrete;
+  }
+  dialog[open]{transform:translate3d(0,0,0)}
+  @starting-style{
+    dialog[open]{transform:translate3d(0,100%,0);opacity:0.9}
+  }
+  .sheet-grip{
+    display:block;
+    width:38px;
+    height:4px;
+    border-radius:2px;
+    background:var(--line-strong);
+    margin:10px auto;
+  }
+}
+
+.pd{display:grid;grid-template-columns:1fr 1.15fr}
+@media(max-width:740px){.pd{grid-template-columns:1fr}}
+.pd .img{aspect-ratio:4/5;position:sticky;top:0;align-self:start;border:0;border-right:1px solid var(--line)}
+@media(max-width:740px){.pd .img{position:static;aspect-ratio:4/3;border-right:0;border-bottom:1px solid var(--line)}}
+
+.info{padding:26px 24px calc(28px + env(safe-area-inset-bottom,0px));position:relative}
+.info .xb{color:var(--ivory);top:10px;right:10px}
+.info h2{margin:0;font-size:38px;line-height:0.98;color:#fff}
+.info .price{font-family:"Jost",system-ui,sans-serif;font-size:19px;font-weight:500;margin:8px 0 12px;color:#d6d2da}
+.info>p{margin:0 0 16px;color:var(--muted);font-size:15px}
+
+.lb{display:block;margin:18px 0 8px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:var(--muted)}
+.lb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 8px}
+.lb-row .lb{margin:0}
+
+.shapes,.lens,.seg{display:flex;gap:8px;flex-wrap:wrap}
+.sh,.ln,.sg{
+  flex:1;
+  min-width:86px;
+  min-height:44px;
+  padding:10px 10px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  color:var(--ivory);
+  cursor:pointer;
+  text-align:center;
+  font-size:14px;
+}
+.sh[aria-pressed="true"],.ln[aria-pressed="true"],.sg[aria-pressed="true"]{
+  background:var(--ivory);
+  border-color:var(--ivory);
+  color:#08080a;
+  font-weight:500;
+}
+.sg{min-width:140px}
+
+.units{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:14px 0 6px;font-size:15px}
+.units label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:40px}
+.mini-btn{
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  color:var(--ivory);
+  padding:6px 12px;
+  min-height:36px;
+  font-size:11px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  cursor:pointer;
+}
+.mini-btn[aria-expanded="true"]{background:var(--ivory);border-color:var(--ivory);color:#08080a}
+.mini-lnk{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:13px;padding:6px 0;margin-left:auto}
+.preview-slot,.tuto-box,.kitnote{
+  border:1px solid var(--line);
+  background:var(--surface);
+  padding:14px;
+  margin-top:10px;
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.5;
+}
+.preview-slot strong,.tuto-box strong{display:block;color:var(--ivory);font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+
+.hand{border:1px solid var(--line);background:var(--surface);padding:12px;margin-top:10px}
+.hand b{font-size:12px;font-weight:600;color:var(--ivory);letter-spacing:.08em;text-transform:uppercase}
+.fg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.fg label{font-size:11px;color:var(--muted);text-align:center;display:block}
+.fg input{
+  width:100%;
+  min-height:44px;
+  margin-top:4px;
+  padding:8px 0;
+  text-align:center;
+  border:1px solid var(--line-strong);
+  font-size:16px;
+  border-radius:0;
+  background:var(--bg);
+  color:var(--ivory);
+}
+.fg input:focus{border-color:var(--ivory);outline:none}
+
+.hint{min-height:1.4em;margin:14px 0 8px;color:#d69da8;font-size:14px}
+.info .buy{
+  display:block;
+  width:100%;
+  min-height:48px;
+  margin:0;
+  padding:14px;
+  text-align:center;
+  background:var(--ivory);
+  color:#08080a;
+  border:1px solid var(--ivory);
+  font-size:18px;
+  letter-spacing:.08em;
+}
+@media(hover:hover){.info .buy:hover:not(:disabled){background:var(--wine);border-color:var(--wine);color:#fff}}
+.info .buy:disabled{background:#222227;border-color:var(--line);color:var(--subtle);cursor:not-allowed}
+.info ul{padding-left:18px;margin:16px 0 0;color:var(--muted);font-size:14px}
+.lnk{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;margin-top:12px;font-size:14px;padding:6px 0;min-height:40px}
+
+.fld{display:block;margin-top:12px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.fld input{
+  display:block;
+  width:100%;
+  min-height:44px;
+  margin-top:4px;
+  padding:10px 12px;
+  border:1px solid var(--line-strong);
+  font-size:16px;
+  border-radius:0;
+  color:var(--ivory);
+  background:var(--bg);
+}
+.fld input:focus{border-color:var(--ivory);outline:none}
+
+.sim-banner{
+  margin-top:12px;
+  padding:10px 12px;
+  border:1px solid var(--line-strong);
+  background:rgba(242,240,236,0.04);
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.45;
+}
+
+@media(prefers-reduced-motion:reduce){
+  .ann-track{animation:none}
+  *,*::before,*::after{transition-duration:0.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+
+<div class="ann" aria-label="Fait main, sur mesure, réutilisable, sizing kit offert avec ton set">
+  <div class="ann-track">
+    <div class="ann-half"><span>Fait main</span><span class="ann-sep" aria-hidden="true">·</span><span>Sur mesure</span><span class="ann-sep" aria-hidden="true">·</span><span>Réutilisable</span><span class="ann-sep" aria-hidden="true">·</span><span>Sizing kit offert avec ton set</span><span class="ann-sep" aria-hidden="true">·</span><span>Fait main</span><span class="ann-sep" aria-hidden="true">·</span><span>Sur mesure</span><span class="ann-sep" aria-hidden="true">·</span><span>Réutilisable</span><span class="ann-sep" aria-hidden="true">·</span><span>Sizing kit offert avec ton set</span><span class="ann-sep" aria-hidden="true">·</span></div>
+    <div class="ann-half" aria-hidden="true"><span>Fait main</span><span class="ann-sep" aria-hidden="true">·</span><span>Sur mesure</span><span class="ann-sep" aria-hidden="true">·</span><span>Réutilisable</span><span class="ann-sep" aria-hidden="true">·</span><span>Sizing kit offert avec ton set</span><span class="ann-sep" aria-hidden="true">·</span><span>Fait main</span><span class="ann-sep" aria-hidden="true">·</span><span>Sur mesure</span><span class="ann-sep" aria-hidden="true">·</span><span>Réutilisable</span><span class="ann-sep" aria-hidden="true">·</span><span>Sizing kit offert avec ton set</span><span class="ann-sep" aria-hidden="true">·</span></div>
+  </div>
+</div>
+
+<header>
+  <div class="header-inner">
+    <button class="burger tap" id="open" aria-label="Ouvrir le menu"><i></i><span>Menu</span></button>
+    <a href="#top" aria-label="Claw Lypso – Accueil"><img src="/img/logo.png" alt="Claw Lypso"></a>
+    <div class="hr">
+      <button class="ib tap" id="sbtn" aria-label="Rechercher"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+      <button class="ib tap" id="cbtn" aria-label="Panier"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="bd tabular" id="bd" hidden>0</span></button>
+    </div>
+    <div class="sp" id="sp" hidden><input id="q" type="search" placeholder="Rechercher un set, un accessoire…" autocomplete="off"><div class="sr" id="sr"></div></div>
+  </div>
+</header>
+
+<div class="veil" id="veil"></div>
+
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <button class="xb tap" id="shut" aria-label="Fermer">×</button>
+  <div id="dnav"></div>
+  <h4>Infos</h4>
+  <a href="#faq" class="cl">Questions</a>
+  <a href="#contact" class="cl">Contact</a>
+  <h4>Comparaison (Aperçu)</h4>
+  <a href="/original">Site actuel (original)</a>
+  <a href="/preview-atelier/">Aperçu Noir &amp; Bordeaux</a>
+  <a href="/explore/">Exploration 3 styles</a>
+</aside>
+
+<aside class="cart" id="cart" aria-label="Panier">
+  <button class="xb tap" id="cshut" aria-label="Fermer">×</button>
+  <h3 class="cond">Ma commande</h3>
+  <div id="cbody"></div>
+  <div class="cf" id="cf">
+    <div class="tot"><span>Sous-total</span><span class="tabular" id="tot">0,00 €</span></div>
+    <div class="tot sm"><span id="shl">Livraison</span><span class="tabular" id="shp"></span></div>
+    <div class="tot" style="padding-top:6px;border-top:1px solid var(--line);margin-top:6px"><span>Total</span><span class="tabular" id="gt"></span></div>
+    <button class="btn cond tap" id="tocheck" type="button">Passer à la caisse</button>
+  </div>
+  <form class="cf vw" id="vform" hidden>
+    <h3 class="cond" style="border:0;padding:0 0 8px;font-size:26px">Tes coordonnées</h3>
+    <label class="fld">Nom complet<input name="fullname" required maxlength="80" autocomplete="name"></label>
+    <label class="fld">E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+    <label class="fld">Téléphone (facultatif)<input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
+    <label class="fld">Adresse<input name="address" required maxlength="120" autocomplete="street-address"></label>
+    <label class="fld">Code postal<input name="zip" required maxlength="10" autocomplete="postal-code"></label>
+    <label class="fld">Ville<input name="city" required maxlength="60" autocomplete="address-level2"></label>
+    <label class="fld">Pays<input name="country" required maxlength="40" value="France" autocomplete="country-name"></label>
+    <div class="sim-banner">Prévisualisation isolée : aucun appel Stripe ni création de commande réelle.</div>
+    <button class="btn cond tap" id="go" type="submit">Continuer vers le paiement</button>
+    <button class="lnk" id="fback" type="button">← Retour à ma commande</button>
+  </form>
+  <div class="cf vw" id="vpay" hidden>
+    <h3 class="cond" style="border:0;padding:0 0 8px;font-size:26px">Aperçu paiement</h3>
+    <div class="tot"><span>Total estimé</span><span class="tabular" id="ptot"></span></div>
+    <div class="sim-banner">Sur votre site en ligne, cette étape affiche Stripe Elements et déclenche vos e-mails de confirmation.</div>
+    <button class="btn cond tap" id="dclose" type="button">Fermer l’aperçu</button>
+    <button class="lnk" id="pback" type="button">← Modifier mes coordonnées</button>
+  </div>
+</aside>
+
+<main id="top">
+  <section class="hero">
+    <div class="slides" id="slides">
+      <img src="/img/hero-1.jpg" alt="Sets Claw Lypso et univers de la marque" style="object-position:50% 45%">
+      <img src="/img/hero-2.jpg" alt="Sets posés à côté des cartes Claw Lypso" style="object-position:50% 68%">
+      <img src="/img/hero-3.jpg" alt="Set vert dans sa boîte" style="object-position:50% 50%">
+      <img src="/img/hero-4.jpg" alt="Set léopard, zèbre et lèvres 3D" style="object-position:50% 55%">
+      <img src="/img/hero-5.jpg" alt="Set vert dans sa boîte, ambiance sombre" style="object-position:50% 72%">
+    </div>
+    <div class="cap">
+      <h1 class="cond">Press-on nails faits main sur mesure</h1>
+      <a class="cta cond tap" id="hero-all" href="#sets">Tout voir</a>
+    </div>
+    <div class="dots" id="dots"></div>
+  </section>
+
+  <section class="wrap" id="feat" hidden>
+    <div class="head"><h2 class="cond" id="ft"></h2><button class="viewall cond tap" id="fall">Voir tout</button></div>
+    <div class="grid" id="fgrid" style="padding-top:0"></div>
+  </section>
+
+  <section class="wrap" id="sets">
+    <div class="head s"><h2 class="cond" id="h">Tous les sets</h2></div>
+    <div class="chips" id="chips"></div>
+    <div class="tools">
+      <span class="tabular" id="count"></span>
+      <label>Trier&nbsp;<select id="sort">
+        <option value="0">Mis en avant</option>
+        <option value="1">Prix croissant</option>
+        <option value="2">Prix décroissant</option>
+      </select></label>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section class="faq" id="faq">
+    <h2 class="cond">Questions</h2>
+    <details><summary>Quels sont les délais ?</summary><p>La fabrication et l’expédition sont deux étapes distinctes. Je te précise les délais à la commande.</p></details>
+    <details><summary>Qu’est-ce qui est inclus ?</summary><p>Ton set et un kit de pose complet.</p></details>
+    <details><summary>Combien de temps tiennent les press-on ?</summary><p>La durée de tenue dépend de la préparation de tes ongles naturels, de la façon dont tu effectues la pose et de l’entretien au quotidien. Aucune durée fixe n’est garantie, mais une bonne préparation favorise une tenue durable.</p></details>
+    <details><summary>Quelle est la différence entre les press-on Clawlypso et les faux ongles de supermarché ?</summary><p>Contrairement aux faux ongles industriels de supermarché à taille standard et à usage unique, les press-on Claw Lypso sont fabriqués de façon artisanale, réalisés sur mesure selon tes tailles et entièrement personnalisables. Ils sont aussi plus résistants et réutilisables lorsqu’ils sont correctement entretenus.</p></details>
+    <details><summary>Quels sont les avantages des press-on ?</summary><p>Ils te permettent de profiter d’une manucure artisanale, sur mesure et personnalisable selon tes envies, facile à poser et à retirer chez toi sans abîmer tes ongles. Bien entretenus, tes press-on sont réutilisables autant de fois que tu le souhaites.</p></details>
+  </section>
+
+  <section class="contact" id="contact">
+    <h2 class="cond">Contact</h2>
+    <p>Une question sur vos tailles ou une création sur mesure ?</p>
+    <div class="contact-actions">
+      <a class="btn tap" href="mailto:clawlypso@gmail.com">M’écrire par e-mail</a>
+      <a class="btn go tap" href="#">Retrouve-moi sur les réseaux</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main en France<br>
+  <a href="/mentions.html">Mentions légales</a> · <a href="/cgv.html">Conditions de vente</a>
+  <div class="compare-strip">
+    <span>Prévisualisation épurée</span>
+    <a href="/original">Site actuel (original)</a>
+    <a href="/preview-atelier/">Version Noir &amp; Bordeaux</a>
+    <a href="/explore/">Exploration 3 styles</a>
+  </div>
+</footer>
+
+<dialog id="dlg">
+  <span class="sheet-grip" aria-hidden="true"></span>
+  <div class="pd">
+    <div class="img" id="dimg"></div>
+    <div class="info">
+      <button class="xb tap" id="close" aria-label="Fermer">×</button>
+      <h2 class="cond" id="dn"></h2>
+      <div class="price tabular" id="dp"></div>
+      <p id="dd"></p>
+      <div id="opts">
+        <div class="lb-row"><span class="lb">Forme</span><button type="button" class="mini-btn tap" id="shape-preview-btn" aria-expanded="false">Aperçu</button></div>
+        <div class="shapes" id="shapes"></div>
+        <div class="preview-slot" id="shape-preview-box" hidden><strong>Aperçu des formes et longueurs</strong><span>L’image présentant les différentes formes et longueurs disponibles sera affichée ici.</span></div>
+        <span class="lb">Longueur</span>
+        <div class="lens" id="lens"></div>
+        <span class="lb">Tes tailles</span>
+        <div class="seg">
+          <button type="button" class="sg tap" id="m1" aria-pressed="true">J’ai mes tailles</button>
+          <button type="button" class="sg tap" id="m2" aria-pressed="false">Je n’ai pas mes tailles</button>
+        </div>
+        <div id="has">
+          <div class="units">
+            <label><input type="radio" name="unit" value="caps" checked> Numéros de capsules</label>
+            <label><input type="radio" name="unit" value="mm"> Millimètres</label>
+            <button type="button" class="mini-lnk" id="size-tuto-btn" aria-expanded="false">Prendre ses tailles</button>
+          </div>
+          <div class="tuto-box" id="size-tuto-box" hidden><strong>Comment prendre tes tailles ?</strong>Colle un morceau de ruban adhésif sur la partie la plus large de chaque ongle, trace un repère sur les deux bords, puis mesure l’écart en millimètres avec une règle. Si tu préfères, choisis « Je n’ai pas mes tailles » pour recevoir ton sizing kit offert.</div>
+          <div id="grid10"></div>
+        </div>
+        <div class="kitnote" id="no" hidden>Un sizing kit est offert et ajouté à ta commande avec ce set. Tu l’essaies, puis tu m’envoies tes tailles.</div>
+        <span class="lb">Une demande ? (facultatif)</span>
+        <textarea id="req" maxlength="300" rows="2" placeholder="Couleur, détail, modèle…" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:0;background:var(--bg);color:var(--ivory)"></textarea>
+      </div>
+      <div class="hint" id="hint"></div>
+      <button class="btn buy cond tap" id="add">Ajouter à la commande</button>
+      <a class="btn buy cond tap" id="quote" href="/personnalisation" hidden>Demander un devis</a>
+      <ul id="dl"></ul>
+    </div>
+  </div>
+</dialog>
+
+<script>
+fetch("/products.json").then(function(r){return r.json()}).then(function(C){
+  var LINK=C.contact,SHAPES=C.shapes,LENGTHS=C.lengths,FEATURED=C.featured,ITEMS=C.items,SHIP=C.shipping.price;
+  var FINGERS=["Pouce","Index","Majeur","Annul.","Auric."],HANDS=["Main gauche","Main droite"];
+  var $=function(i){return document.getElementById(i)};
+  var money=function(p){return p.toFixed(2).replace(".",",")+" €"};
+  var price=function(p){return p?money(p):"sur devis"};
+  var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+
+  /* Cadrages photographiques authentiques quand un article n'a pas encore d'image dédiée dans products.json */
+  var STUDIO_SHOTS={
+    "houx-noir":{src:"/img/hero-3.jpg",pos:"50% 42%"},
+    "cerise-de-minuit":{src:"/img/hero-2.jpg",pos:"45% 58%"},
+    "sapin-gothique":{src:"/img/hero-5.jpg",pos:"58% 68%"},
+    "neige-rouge":{src:"/img/hero-1.jpg",pos:"30% 30%"},
+    "dame-de-pique":{src:"/img/hero-4.jpg",pos:"48% 54%"},
+    "velours-bordeaux":{src:"/img/hero-2.jpg",pos:"20% 62%"},
+    "as-de-coeur":{src:"/img/hero-1.jpg",pos:"65% 60%"},
+    "joker":{src:"/img/hero-4.jpg",pos:"56% 62%"},
+    "porte-cles-ongle":{src:"/img/hero-5.jpg",pos:"52% 60%"},
+    "sizing-kit":{src:"/img/hero-3.jpg",pos:"50% 48%"}
+  };
+
+  ITEMS.forEach(function(x,i){x.i=i});
+  var uniq=function(k){return ITEMS.filter(function(x){return x.k===k&&x.c}).map(function(x){return x.c}).filter(function(v,i,a){return a.indexOf(v)===i})};
+  var spq=new URLSearchParams(location.search);
+  var view={k:spq.get("k")==="acc"?"acc":"set",c:spq.get("c")||""},mode="0",cur=null,sel={};
+
+  function ph(x){
+    if(x.img)return '<img src="'+esc(x.img)+'" alt="'+esc(x.n)+'">';
+    var shot=STUDIO_SHOTS[x.id]||{src:"/img/hero-1.jpg",pos:"50% 50%"};
+    return '<img src="'+shot.src+'" alt="'+esc(x.n)+'" style="object-position:'+shot.pos+'">';
+  }
+
+  function card(x){
+    var meta=x.k==="set"?(x.c||"Signature"):"Accessoire";
+    return '<div class="card tap" data-i="'+x.i+'" tabindex="0" role="button" aria-label="'+esc(x.n)+'">'
+      +'<div class="img">'+ph(x)+'</div>'
+      +'<div class="card-meta">'+esc(meta)+'</div>'
+      +'<div class="card-foot"><h3>'+esc(x.n)+'</h3><span class="price tabular">'+price(x.p)+'</span></div>'
+      +'</div>';
+  }
+
+  function toCat(){window.scrollTo({top:$("sets").getBoundingClientRect().top+window.scrollY-84})}
+  function go(k,c){view={k:k,c:c};draw();shut();toCat()}
+
+  function nav(){
+    var h='<h4>Sets</h4><button class="m" data-k="set" data-c="">Tous les sets</button>';
+    var cs=uniq("set");if(cs.length)h+='<h4>Collections</h4>'+cs.map(function(c){return '<button class="m" data-k="set" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
+    h+='<h4>Sur mesure</h4><a href="/personnalisation" class="cl">Personnalisation</a>';
+    h+='<h4>Accessoires</h4><button class="m" data-k="acc" data-c="">Tous les accessoires</button>'+uniq("acc").map(function(c){return '<button class="m" data-k="acc" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
+    $("dnav").innerHTML=h;
+    [].forEach.call($("dnav").querySelectorAll(".cl"),function(a){a.addEventListener("click",shut)});
+  }
+
+  function draw(){
+    var l=ITEMS.filter(function(x){return x.k===view.k&&(!view.c||x.c===view.c)});
+    l.sort(function(a,b){var pa=a.p||9999,pb=b.p||9999;return mode==="1"?pa-pb:mode==="2"?pb-pa:a.i-b.i});
+    $("grid").innerHTML=l.map(card).join("");
+    $("count").textContent=l.length+(l.length>1?" produits":" produit");
+    $("h").textContent=view.c||(view.k==="acc"?"Accessoires":"Tous les sets");
+    var cs=[""].concat(uniq(view.k));
+    $("chips").innerHTML=cs.length>1?cs.map(function(c){return '<button class="chip tap" data-c="'+esc(c)+'" aria-pressed="'+(c===view.c)+'">'+esc(c||"Tous")+'</button>'}).join(""):"";
+    [].forEach.call($("dnav").querySelectorAll("button"),function(b){b.setAttribute("aria-current",b.dataset.k===view.k&&b.dataset.c===view.c)});
+    var f=ITEMS.filter(function(x){return x.k==="set"&&x.c===FEATURED});
+    $("feat").hidden=!f.length;$("ft").textContent="Collection "+FEATURED;$("fgrid").innerHTML=f.map(card).join("");
+  }
+
+  function openMenu(){$("drawer").classList.add("on");$("veil").classList.add("on")}
+  function openCart(){step("cart");renderCart();$("cart").classList.add("on");$("veil").classList.add("on")}
+  function shut(){["drawer","cart"].forEach(function(i){$(i).classList.remove("on")});$("veil").classList.remove("on")}
+
+  $("open").onclick=openMenu;$("shut").onclick=shut;$("cshut").onclick=shut;$("veil").onclick=shut;$("cbtn").onclick=openCart;
+  [].forEach.call(document.querySelectorAll(".cl"),function(a){a.addEventListener("click",shut)});
+  $("dnav").onclick=function(e){var b=e.target.closest("button");if(b)go(b.dataset.k,b.dataset.c)};
+  $("chips").onclick=function(e){var b=e.target.closest(".chip");if(b){view.c=b.dataset.c;draw()}};
+  $("sort").onchange=function(e){mode=e.target.value;draw()};
+  $("fall").onclick=function(){go("set",FEATURED)};
+  $("hero-all").onclick=function(){view={k:"set",c:""};draw()};
+
+  function tap(e){var b=e.target.closest(".card");if(b)openItem(+b.dataset.i)}
+  $("grid").onclick=tap;$("fgrid").onclick=tap;
+  [$("grid"),$("fgrid")].forEach(function(g){g.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tap(e)}})});
+
+  $("sbtn").onclick=function(){var p=$("sp");p.hidden=!p.hidden;if(!p.hidden)$("q").focus()};
+  $("q").oninput=function(){
+    var q=this.value.trim().toLowerCase();
+    $("sr").innerHTML=q?(ITEMS.filter(function(x){return (x.n+" "+x.c).toLowerCase().indexOf(q)>-1}).map(function(x){return '<button data-i="'+x.i+'"><span>'+esc(x.n)+'</span><span class="tabular">'+price(x.p)+'</span></button>'}).join("")||"<p>Aucun résultat</p>"):""
+  };
+  $("sr").onclick=function(e){var b=e.target.closest("button");if(!b)return;$("sp").hidden=true;$("q").value="";$("sr").innerHTML="";openItem(+b.dataset.i)};
+
+  /* Fiche produit */
+  $("grid10").innerHTML=HANDS.map(function(h,hi){
+    return '<div class="hand"><b>'+h+'</b><div class="fg">'+FINGERS.map(function(f,fi){
+      return '<label>'+f+'<input class="sz" id="s'+hi+fi+'" inputmode="decimal" maxlength="5" autocomplete="off"></label>'
+    }).join("")+'</div></div>'
+  }).join("");
+
+  function shapesRender(){
+    $("shapes").innerHTML=SHAPES.map(function(s){
+      return '<button type="button" class="sh tap" data-s="'+esc(s)+'" aria-pressed="'+(sel.shape===s)+'">'+esc(s)+'</button>'
+    }).join("");
+  }
+  function lens(){
+    $("lens").innerHTML=LENGTHS.map(function(l){
+      return '<button type="button" class="ln tap" data-l="'+esc(l)+'" aria-pressed="'+(sel.len===l)+'">'+esc(l)+'</button>'
+    }).join("");
+  }
+  function setMode(m){
+    sel.mode=m;
+    $("m1").setAttribute("aria-pressed",m==="has");
+    $("m2").setAttribute("aria-pressed",m==="kit");
+    $("has").hidden=m!=="has";
+    $("no").hidden=m!=="kit";
+    check();
+  }
+  function filled(){return [].every.call(document.querySelectorAll(".sz"),function(i){return i.value.trim()})}
+  function check(){
+    var set=cur.k==="set"&&cur.p,ok=true,h="";
+    if(set){
+      if(!sel.len){ok=false;h="Choisis une longueur."}
+      else if(sel.mode==="has"&&!filled()){ok=false;h="Renseigne tes 10 tailles, ou choisis « Je n’ai pas mes tailles »."}
+    }
+    $("add").disabled=!ok;$("hint").textContent=h;$("add").textContent="Ajouter à la commande — "+money(cur.p);
+  }
+  function openItem(i){
+    var x=ITEMS[i];cur=x;var set=x.k==="set",quote=set&&!x.p;
+    $("dimg").innerHTML=ph(x);$("dn").textContent=x.n;$("dp").textContent=price(x.p);
+    $("dd").textContent=set?"Set fait main, sculpté sur mesure à tes tailles.":(x.d||"Fait main.");
+    $("opts").hidden=!(set&&x.p);$("quote").hidden=!quote;$("add").hidden=quote;
+    $("dl").innerHTML=set?"<li>Kit de pose inclus</li><li>Envoi en Lettre Suivie, frais indiqués à la commande</li>":"<li>Envoi en Lettre Suivie, frais indiqués à la commande</li>";
+    sel={shape:SHAPES[0],len:"",mode:"has",unit:"caps"};
+    [].forEach.call(document.querySelectorAll(".sz"),function(e){e.value=""});$("req").value="";
+    $("shape-preview-box").hidden=true;$("shape-preview-btn").setAttribute("aria-expanded","false");
+    $("size-tuto-box").hidden=true;$("size-tuto-btn").setAttribute("aria-expanded","false");
+    document.querySelector('input[name="unit"][value="caps"]').checked=true;
+    shapesRender();lens();setMode("has");
+    $("dlg").showModal();$("dlg").scrollTop=0;
+  }
+
+  $("shapes").onclick=function(e){var b=e.target.closest(".sh");if(b){sel.shape=b.dataset.s;shapesRender()}};
+  $("shape-preview-btn").onclick=function(){var b=$("shape-preview-box"),open=b.hidden;b.hidden=!open;this.setAttribute("aria-expanded",String(open))};
+  $("size-tuto-btn").onclick=function(){var b=$("size-tuto-box"),open=b.hidden;b.hidden=!open;this.setAttribute("aria-expanded",String(open))};
+  $("lens").onclick=function(e){var b=e.target.closest(".ln");if(b){sel.len=b.dataset.l;lens();check()}};
+  $("m1").onclick=function(){setMode("has")};$("m2").onclick=function(){setMode("kit")};
+  document.querySelectorAll('input[name="unit"]').forEach(function(r){r.onchange=function(){sel.unit=r.value}});
+  $("grid10").addEventListener("input",check);
+  $("close").onclick=function(){$("dlg").close()};
+  $("dlg").onclick=function(e){if(e.target===$("dlg"))$("dlg").close()};
+
+  /* Panier isolé */
+  var cart=[];try{cart=JSON.parse(sessionStorage.getItem("cl_luxury_cart")||"[]")}catch(e){cart=[]}
+  function save(){try{sessionStorage.setItem("cl_luxury_cart",JSON.stringify(cart))}catch(e){}}
+  function lines(it){
+    if(it.k!=="set")return["Accessoire"];
+    var l=[it.shape+" · "+it.len.toLowerCase()];
+    if(it.mode==="kit")l.push("Sizing kit offert (tailles à donner après)");
+    else{l.push("Tailles en "+(it.unit==="mm"?"millimètres":"numéros de capsules"));
+    it.sz.forEach(function(h,i){l.push((i?"Main droite : ":"Main gauche : ")+h.join(" · "))})}
+    if(it.req)l.push("Demande : "+it.req);
+    return l;
+  }
+  function renderCart(){
+    var t=cart.reduce(function(s,it){return s+it.p},0),sh=cart.length?SHIP:0;
+    $("cbody").innerHTML=cart.length?cart.map(function(it){
+      return '<div class="ci"><div class="cn"><b>'+esc(it.n)+'</b><div class="cd">'+lines(it).map(esc).join("<br>")+'</div></div><div class="cr"><span class="tabular">'+money(it.p)+'</span><button data-r="'+it.id+'">Retirer</button></div></div>'
+    }).join(""):'<p class="empty">Ta commande est vide.</p>';
+    $("tot").textContent=money(t);$("shl").textContent=C.shipping.label;$("shp").textContent=money(sh);$("gt").textContent=money(t+sh);
+    $("bd").hidden=!cart.length;$("bd").textContent=cart.length;
+    if(!$("cbody").hidden)$("cf").hidden=!cart.length;
+  }
+  $("cbody").onclick=function(e){var b=e.target.closest("button[data-r]");if(!b)return;cart=cart.filter(function(it){return String(it.id)!==b.dataset.r});save();renderCart()};
+  $("add").onclick=function(){
+    if(this.disabled)return;
+    var it={id:Date.now()+"-"+cart.length,pid:cur.id,n:cur.n,p:cur.p,k:cur.k};
+    if(cur.k==="set"){
+      it.shape=sel.shape;it.len=sel.len;it.mode=sel.mode;it.req=$("req").value.trim().slice(0,300);
+      if(sel.mode==="has"){it.unit=sel.unit;it.sz=HANDS.map(function(h,hi){return FINGERS.map(function(f,fi){return $("s"+hi+fi).value.trim().slice(0,5)})})}
+    }
+    cart.push(it);save();$("dlg").close();openCart();
+  };
+
+  function step(v){
+    var m={cart:["cbody","cf"],form:["vform"],pay:["vpay"]}[v];
+    ["cbody","cf","vform","vpay"].forEach(function(i){$(i).hidden=m.indexOf(i)<0});
+    if(v==="cart")$("cf").hidden=!cart.length;
+  }
+  $("tocheck").onclick=function(){step("form")};
+  $("fback").onclick=function(){step("cart")};
+  $("pback").onclick=function(){step("form")};
+  $("vform").onsubmit=function(e){
+    e.preventDefault();
+    var t=cart.reduce(function(s,it){return s+it.p},0)+(cart.length?SHIP:0);
+    $("ptot").textContent=money(t);
+    step("pay");
+  };
+  $("dclose").onclick=function(){shut()};
+
+  document.querySelectorAll(".go").forEach(function(a){a.href=LINK;a.target="_blank";a.rel="noopener"});
+
+  /* Carrousel hero */
+  var sl=$("slides"),n=sl.children.length,ci=0,tm;
+  $("dots").innerHTML=[].map.call(sl.children,function(_,i){return '<button type="button" data-i="'+i+'" aria-label="Photo '+(i+1)+'"><b></b></button>'}).join("");
+  function dot(){[].forEach.call($("dots").children,function(d,i){d.className=i===ci?"on":""})}
+  function show(i){ci=(i+n)%n;sl.scrollTo({left:ci*sl.clientWidth});dot()}
+  function run(ms){clearInterval(tm);tm=setInterval(function(){show(ci+1)},ms)}
+  $("dots").onclick=function(e){var b=e.target.closest("[data-i]");if(b){show(+b.dataset.i);run(8000)}};
+  sl.addEventListener("scroll",function(){var i=Math.round(sl.scrollLeft/sl.clientWidth);if(i!==ci){ci=i;dot()}},{passive:true});
+  sl.addEventListener("touchstart",function(){run(8000)},{passive:true});
+  run(5000);dot();nav();draw();renderCart();
+});
+</script>
+</body>
+</html>

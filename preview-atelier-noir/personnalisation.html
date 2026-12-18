@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Personnalisation – Claw Lypso (Galerie Monolithique)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070709;--bg-elev:#0f0f13;--ivory:#f2f0ec;--muted:#9d98a1;--subtle:#716d76;--line:rgba(242,240,236,0.08);--line-strong:rgba(242,240,236,0.22);--wine:#6d0f23;--ease-out:cubic-bezier(0.23,1,0.32,1);--ease-drawer:cubic-bezier(0.32,0.72,0,1);--r:8px}
+*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ivory);font-family:"Jost",system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.58;min-height:100dvh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom,0px)}
+main{flex:1}a{color:inherit}button{font:inherit;color:inherit;touch-action:manipulation}
+.cond{font-family:"Bebas Neue","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.05em}
+.tap{transition:transform 95ms var(--ease-out),background .2s var(--ease-out),border-color .2s var(--ease-out),color .2s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+.ann{background:#040406;border-bottom:1px solid var(--line);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);text-align:center;padding:8px 16px}
+header{position:sticky;top:0;z-index:20;background:rgba(7,7,9,0.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.header-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;min-height:74px;padding:8px 14px;position:relative}
+@media(min-width:860px){.header-inner{min-height:84px;padding:10px 32px}}
+.h-left{display:flex;align-items:center;gap:28px}
+.burger{display:inline-flex;align-items:center;background:none;border:0;color:var(--ivory);cursor:pointer;min-height:44px;min-width:44px;padding:8px}
+.burger i{display:block;width:20px;height:1.5px;background:var(--ivory);box-shadow:0 6px 0 var(--ivory),0 -6px 0 var(--ivory)}
+.logo-link{display:block}@media(max-width:859px){.logo-link{position:absolute;left:50%;transform:translateX(-50%)}}
+header img{height:clamp(54px,8.5vw,78px);width:auto;display:block}
+.desk-nav{display:none;gap:24px}@media(min-width:860px){.burger{display:none}.desk-nav{display:flex}}
+.desk-nav a{text-decoration:none;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);padding:8px 0}
+.ib{background:none;border:0;color:var(--ivory);min-width:44px;min-height:44px;padding:10px;display:inline-flex;align-items:center;justify-content:center}
+.veil{position:fixed;inset:0;background:rgba(4,4,6,0.72);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .26s var(--ease-out);z-index:30}
+.veil.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(336px,86vw);background:var(--bg-elev);color:var(--ivory);border-right:1px solid var(--line);z-index:35;transform:translate3d(-100%,0,0);transition:transform .38s var(--ease-drawer);overflow-y:auto;overscroll-behavior:contain;padding:calc(20px + env(safe-area-inset-top,0px)) 24px calc(36px + env(safe-area-inset-bottom,0px))}
+.drawer.on{transform:translate3d(0,0,0)}
+.xb{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;min-width:44px;min-height:44px;font-size:26px;line-height:1;border:0;background:none;color:inherit;cursor:pointer}
+.drawer h4{margin:28px 0 8px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--subtle);font-weight:500}
+.drawer h4:first-of-type{margin-top:38px}
+.drawer a{display:flex;align-items:center;width:100%;min-height:46px;border-bottom:1px solid var(--line);color:var(--ivory);font-size:16px;padding:10px 0;text-decoration:none}
+.page-wrap{max-width:860px;margin:0 auto;padding:30px 20px 72px}
+.back-link{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:14px;margin-bottom:20px}
+.page-head{text-align:center;padding-bottom:32px;border-bottom:1px solid var(--line)}
+.page-head h1{margin:0;font-size:clamp(42px,8.5vw,66px);line-height:.96;color:#fff}
+.page-head p{margin:14px auto 0;max-width:560px;color:var(--muted);font-size:16px}
+.tally-section{margin-top:28px;padding:16px;background:#ffffff;border:1px solid var(--line-strong);border-radius:var(--r)}
+.tally-wrap iframe{width:100%;max-width:100%;border:0;display:block}
+.page-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:32px}
+.btn-soft,.btn-glass{display:inline-flex;align-items:center;justify-content:center;min-height:46px;text-decoration:none;font-size:18px;letter-spacing:.07em;padding:12px 26px;border-radius:var(--r)}
+.btn-soft{background:var(--ivory);color:#070709;border:1px solid var(--ivory)}
+.btn-glass{background:transparent;color:var(--ivory);border:1px solid var(--line-strong)}
+@media(hover:hover){.btn-soft:hover{background:var(--wine);border-color:var(--wine);color:#fff}.btn-glass:hover{border-color:var(--ivory)}}
+footer{text-align:center;font-size:12px;color:var(--subtle);padding:26px 20px calc(34px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:#040406}
+</style>
+</head>
+<body>
+<div class="ann">Sizing kit offert avec ton set</div>
+<header>
+  <div class="header-inner">
+    <div class="h-left">
+      <button class="burger tap" id="open" aria-label="Ouvrir le menu"><i></i></button>
+      <a class="logo-link" href="/preview-atelier-noir/" aria-label="Claw Lypso – Accueil"><img src="/img/logo.png" alt="Claw Lypso"></a>
+      <nav class="desk-nav"><a href="/preview-atelier-noir/#sets">Catalogue</a><a href="/preview-atelier-noir/personnalisation.html" style="color:var(--ivory)">Sur mesure</a></nav>
+    </div>
+    <a class="ib tap" href="/preview-atelier-noir/#sets" aria-label="Catalogue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></svg></a>
+  </div>
+</header>
+<div class="veil" id="veil"></div>
+<aside class="drawer" id="drawer" aria-label="Menu">
+  <button class="xb tap" id="shut" aria-label="Fermer">×</button>
+  <h4>Sets</h4><a href="/preview-atelier-noir/#sets">Tous les sets</a>
+  <h4>Sur mesure</h4><a href="/preview-atelier-noir/personnalisation.html">Personnalisation</a>
+  <h4>Comparer</h4><a href="/">Version Signature</a><a href="/preview-editorial/">Proposition Éditoriale Split</a>
+</aside>
+<main>
+  <div class="page-wrap">
+    <a href="/preview-atelier-noir/" class="back-link">← Retour à l’accueil</a>
+    <section class="page-head">
+      <h1 class="cond">Personnalisation</h1>
+      <p>Un set imaginé selon tes envies, tes couleurs, ta forme et tes tailles. Décris ton projet sur mesure ici.</p>
+    </section>
+    <section class="tally-section" aria-label="Formulaire de personnalisation">
+      <div class="tally-wrap">
+        <iframe data-tally-src="https://tally.so/embed/db657z?alignLeft=1&hideTitle=1&dynamicHeight=1" src="https://tally.so/embed/db657z?alignLeft=1&hideTitle=1&dynamicHeight=1" loading="lazy" width="100%" height="520" frameborder="0" title="Formulaire de personnalisation – Claw Lypso"></iframe>
+      </div>
+    </section>
+    <div class="page-actions">
+      <a class="btn-soft cond tap" href="/preview-atelier-noir/#sets">Voir le catalogue</a>
+      <a class="btn-glass cond tap" href="/preview-atelier-noir/">Retour à l’accueil</a>
+    </div>
+  </div>
+</main>
+<footer>© 2026 Claw Lypso · Press-on nails faits main en France · <a href="/mentions.html">Mentions légales</a> · <a href="/cgv.html">Conditions de vente</a></footer>
+<script>
+const $ = (id) => document.getElementById(id);
+function openMenu(){ $("drawer").classList.add("on"); $("veil").classList.add("on"); }
+function shut(){ $("drawer").classList.remove("on"); $("veil").classList.remove("on"); }
+$("open").onclick = openMenu; $("shut").onclick = shut; $("veil").onclick = shut;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+</script>
+<script async src="https://tally.so/widgets/embed.js"></script>
+</body>
+</html>

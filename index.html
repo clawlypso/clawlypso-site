@@ -115,7 +115,12 @@ details p{margin:10px 0 0;color:var(--muted)}
 .contact-actions .btn{margin-top:0}
 .btn{display:inline-block;margin-top:18px;padding:13px 32px;border:1px solid var(--bone);color:var(--bone);background:none;text-decoration:none;font-size:12px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer}
 .btn:hover{background:var(--bone);color:#000}
-footer{text-align:center;font-size:12px;color:#77717a;padding:22px 20px 34px;border-top:1px solid #1f1d24;background:#000}
+footer{text-align:center;font-size:12px;color:#77717a;padding:22px 20px 34px;border-top:1px solid #1f1d24;background:#000;line-height:1.7}
+footer a{color:#b6b1bb;text-decoration:underline;text-underline-offset:3px}
+footer a:hover{color:#fff}
+.foot-group{margin-top:10px}
+.foot-label{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#77717a;margin-bottom:2px}
+.foot-links-row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:6px}
 dialog{border:0;padding:0;max-width:940px;width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;background:#fff;color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.7)}
 .pd{display:grid;grid-template-columns:1fr 1.1fr}
@@ -165,6 +170,10 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .cf button.btn{width:100%}
 .tot.sm{font-size:14px;color:var(--muted);font-weight:400}
 #fmsg,#pmsg{display:block;margin-top:8px;color:var(--wine);font-size:13px;min-height:1em}
+.cgv-chk{display:flex;align-items:flex-start;gap:10px;margin-top:14px;padding:10px 12px;border:1px solid var(--line);background:#faf8f8;font-size:13px;line-height:1.45;color:var(--ink);cursor:pointer}
+.cgv-chk input{margin:3px 0 0;flex-shrink:0;width:18px;height:18px;accent-color:#000}
+.cgv-chk a{text-decoration:underline;text-underline-offset:2px;font-weight:500}
+.cgv-chk .cgv-sub{display:block;margin-top:4px;font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -208,6 +217,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 <label class="fld">Code postal<input name="zip" required maxlength="10" autocomplete="postal-code"></label>
 <label class="fld">Ville<input name="city" required maxlength="60" autocomplete="address-level2"></label>
 <label class="fld">Pays<input name="country" required maxlength="40" value="France" autocomplete="country-name"></label>
+<label class="cgv-chk"><input id="cgv-ok" type="checkbox"><span>J’ai lu et j’accepte les <a href="/cgv.html" target="_blank" rel="noopener">Conditions Générales de Vente</a>.<span class="cgv-sub">Les sets personnalisés sont confectionnés sur mesure et exclus du droit de rétractation (art. L. 221-28, 3° du Code de la consommation).</span></span></label>
 <small id="fmsg"></small>
 <button class="btn" id="go" type="submit">Continuer vers le paiement</button>
 <button class="lnk" id="fback" type="button">← Retour à ma commande</button>
@@ -217,7 +227,8 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 <div class="tot"><span>Total à payer</span><span id="ptot"></span></div>
 <div id="stripe-element" style="margin-top:14px"></div>
 <small id="pmsg"></small>
-<button class="btn" id="paybtn" type="button" disabled>Payer</button>
+<button class="btn" id="paybtn" type="button" disabled>Commander et payer</button>
+<p class="note" style="margin:8px 0 0;text-align:center">Commande avec obligation de paiement.</p>
 <button class="lnk" id="pback" type="button">← Modifier mes coordonnées</button>
 </div>
 <div class="cf vw" id="vdone" hidden>
@@ -277,7 +288,18 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 </div>
 </section>
 </main>
-<footer>© 2026 Claw Lypso · Press-on nails faits main en France<br><a href="/mentions.html">Mentions légales</a> · <a href="/cgv.html">Conditions de vente</a></footer>
+<footer>
+© 2026 Claw Lypso · Press-on nails faits main en France<br>
+<div class="foot-group">
+<span class="foot-label">Commandes</span>
+<div class="foot-links-row">
+<a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+</div>
+</div>
+<div class="foot-links-row">
+<a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+</div>
+</footer>
 
 <dialog id="dlg"><div class="pd"><div class="img" id="dimg"></div><div class="info">
 <button class="xb" id="close" aria-label="Fermer">×</button>
@@ -306,7 +328,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 
 <script>
 fetch("/products.json").then(function(r){return r.json()}).then(function(C){
-var LINK=C.contact,SHAPES=C.shapes,LENGTHS=C.lengths,FEATURED=C.featured,ITEMS=C.items,SHIP=C.shipping.price;
+var LINK=C.contact,SHAPES=C.shapes,LENGTHS=C.lengths,SHAPE_LENGTHS=C.shapeLengths||{"Amande":["XS","S","M","L"],"Carré":["XS","M","L","XL"],"Stiletto":["M","L","XL"],"Rond":["L"]},FEATURED=C.featured,ITEMS=C.items,SHIP=C.shipping.price;
 var FINGERS=["Pouce","Index","Majeur","Annul.","Auric."],HANDS=["Main gauche","Main droite"];
 var BAG='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M12 12v4M10 14h4"/></svg>';
 var $=function(i){return document.getElementById(i)};
@@ -360,12 +382,13 @@ $("sr").onclick=function(e){var b=e.target.closest("button");if(!b)return;$("sp"
 /* fiche produit */
 $("shape").innerHTML=SHAPES.map(function(s){return '<option>'+esc(s)+'</option>'}).join("");
 $("grid10").innerHTML=HANDS.map(function(h,hi){return '<div class="hand"><b>'+h+'</b><div class="fg">'+FINGERS.map(function(f,fi){return '<label>'+f+'<input class="sz" id="s'+hi+fi+'" inputmode="decimal" maxlength="5" autocomplete="off"></label>'}).join("")+'</div></div>'}).join("");
-function lens(){$("lens").innerHTML=LENGTHS.map(function(l){return '<button type="button" class="ln" data-l="'+esc(l)+'" aria-pressed="'+(sel.len===l)+'">'+esc(l)+'</button>'}).join("")}
+function allowedLens(s){return SHAPE_LENGTHS[s]||LENGTHS}
+function lens(){var ls=allowedLens(sel.shape);if(sel.len&&ls.indexOf(sel.len)<0)sel.len="";$("lens").innerHTML=ls.map(function(l){return '<button type="button" class="ln" data-l="'+esc(l)+'" aria-pressed="'+(sel.len===l)+'">'+esc(l)+'</button>'}).join("")}
 function setMode(m){sel.mode=m;$("m1").setAttribute("aria-pressed",m==="has");$("m2").setAttribute("aria-pressed",m==="kit");$("has").hidden=m!=="has";$("no").hidden=m!=="kit";check()}
 function filled(){return [].every.call(document.querySelectorAll(".sz"),function(i){return i.value.trim()})}
 function check(){
 var set=cur.k==="set"&&cur.p,ok=true,h="";
-if(set){if(!sel.len){ok=false;h="Choisis une longueur."}else if(sel.mode==="has"&&!filled()){ok=false;h="Renseigne tes 10 tailles, ou choisis « Je n’ai pas mes tailles »."}}
+if(set){if(!sel.len||allowedLens(sel.shape).indexOf(sel.len)<0){sel.len="";ok=false;h="Choisis une longueur."}else if(sel.mode==="has"&&!filled()){ok=false;h="Renseigne tes 10 tailles, ou choisis « Je n’ai pas mes tailles »."}}
 $("add").disabled=!ok;$("hint").textContent=h;$("add").textContent="Ajouter à la commande — "+money(cur.p)}
 function openItem(i){
 var x=ITEMS[i];cur=x;var set=x.k==="set",quote=set&&!x.p;
@@ -379,7 +402,7 @@ $("shape-preview-box").hidden=true;$("shape-preview-btn").setAttribute("aria-exp
 $("size-tuto-box").hidden=true;$("size-tuto-btn").setAttribute("aria-expanded","false");
 document.querySelector('input[name="unit"][value="caps"]').checked=true;lens();setMode("has");
 $("dlg").showModal();$("dlg").scrollTop=0}
-$("shape").onchange=function(){sel.shape=this.value};
+$("shape").onchange=function(){sel.shape=this.value;lens();check()};
 $("shape-preview-btn").onclick=function(){var b=$("shape-preview-box"),open=b.hidden;b.hidden=!open;this.setAttribute("aria-expanded",String(open))};
 $("size-tuto-btn").onclick=function(){var b=$("size-tuto-box"),open=b.hidden;b.hidden=!open;this.setAttribute("aria-expanded",String(open))};
 $("lens").onclick=function(e){var b=e.target.closest(".ln");if(b){sel.len=b.dataset.l;lens();check()}};
@@ -418,14 +441,16 @@ $("tocheck").onclick=function(){step("form")};
 $("fback").onclick=function(){step("cart")};
 $("pback").onclick=function(){if(!paying)step("form")};
 $("vform").onsubmit=function(e){e.preventDefault();pay()};
+var CGV_VERSION="2026-12-18";
 function pay(){
 if(submitting)return;
+if(!$("cgv-ok").checked){$("fmsg").textContent="Accepte les Conditions Générales de Vente pour continuer.";return}
 var f=$("vform"),b=$("go"),g=function(n){return f.elements[n].value};submitting=true;b.disabled=true;$("fmsg").textContent="";
-var body={items:cart.map(function(it){return{id:it.pid,shape:it.shape,len:it.len,mode:it.mode,unit:it.unit,sz:it.sz,req:it.req}}),customer:{name:g("fullname"),email:g("email"),phone:g("phone"),address:g("address"),zip:g("zip"),city:g("city"),country:g("country")}};
+var body={items:cart.map(function(it){return{id:it.pid,shape:it.shape,len:it.len,mode:it.mode,unit:it.unit,sz:it.sz,req:it.req}}),customer:{name:g("fullname"),email:g("email"),phone:g("phone"),address:g("address"),zip:g("zip"),city:g("city"),country:g("country")},cgv:{accepted:true,version:CGV_VERSION}};
 fetch("/api/checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Erreur");return j})}).then(function(j){pending=j;say("");$("ptot").textContent=money(j.total);step("pay");mount(j)}).catch(function(e){$("fmsg").textContent=e.message}).then(function(){submitting=false;b.disabled=false})}
 function sdk(cb){if(window.Stripe)return cb();var s=document.createElement("script");s.src="https://js.stripe.com/v3/";s.onload=cb;s.onerror=function(){say("Impossible de charger le paiement. Recharge la page.")};document.head.appendChild(s)}
 function mount(j){
-var pb=$("paybtn");pb.hidden=false;$("pback").hidden=false;pb.disabled=true;pb.textContent="Payer "+money(j.total);paying=false;
+var pb=$("paybtn");pb.hidden=false;$("pback").hidden=false;pb.disabled=true;pb.textContent="Commander et payer — "+money(j.total);paying=false;
 sdk(function(){
 if(paymentEl){try{paymentEl.unmount()}catch(e){}}
 $("stripe-element").innerHTML="";

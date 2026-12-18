@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Politique de confidentialité – Clawlypso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --bg-elev:#111115;
+  --surface:#17171d;
+  --ivory:#f3f1ed;
+  --muted:#b6b1bb;
+  --subtle:#7e7a85;
+  --line:rgba(243,241,237,0.1);
+  --line-strong:rgba(243,241,237,0.26);
+  --wine:#6d0f23;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ivory);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:16px;
+  line-height:1.68;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+main{flex:1}
+a{color:inherit}
+.cond{font-family:"Bebas Neue","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.05em}
+.tap{transition:transform 95ms var(--ease-out),color .2s var(--ease-out),border-color .2s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+
+.standalone-topbar{
+  max-width:1160px;
+  margin:0 auto;
+  width:100%;
+  display:flex;
+  align-items:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 24px 8px;
+}
+@media(max-width:600px){
+  .standalone-topbar{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:6px 0;
+  color:var(--ivory);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-weight:500;
+  border-bottom:1px solid transparent;
+  transition:border-color .2s,color .2s;
+}
+.back-btn .arr{transition:transform .22s var(--ease-out)}
+.back-btn:hover{color:#fff;border-bottom-color:var(--ivory)}
+.back-btn:hover .arr{transform:translateX(-4px)}
+
+.doc-wrap{
+  max-width:880px;
+  width:100%;
+  margin:0 auto;
+  padding:12px 24px 72px;
+}
+@media(max-width:600px){
+  .doc-wrap{padding:8px 16px 52px}
+}
+
+.doc-head{
+  text-align:center;
+  padding:12px 0 32px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:32px;
+}
+.doc-head h1{
+  margin:0;
+  font-size:clamp(40px,7.5vw,70px);
+  line-height:.95;
+  color:#fff;
+  letter-spacing:.04em;
+}
+.doc-head p{
+  margin:12px auto 0;
+  max-width:660px;
+  color:var(--muted);
+  font-size:15px;
+}
+
+.legal-section{
+  background:var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:28px 24px;
+  margin-bottom:24px;
+}
+@media(min-width:680px){
+  .legal-section{padding:34px 36px}
+}
+.legal-section h2{
+  margin:0 0 16px;
+  font-size:clamp(22px,3.5vw,28px);
+  color:#fff;
+  line-height:1.15;
+  border-bottom:1px solid var(--line);
+  padding-bottom:10px;
+}
+.legal-section h3{
+  margin:20px 0 8px;
+  font-size:17px;
+  font-weight:600;
+  color:var(--ivory);
+}
+.legal-section p{
+  margin:0 0 14px;
+  color:var(--muted);
+}
+.legal-section p strong{
+  color:var(--ivory);
+}
+.legal-section ul{
+  margin:0 0 14px;
+  padding-left:22px;
+  color:var(--muted);
+}
+.legal-section li{
+  margin-bottom:6px;
+}
+.notice-box{
+  background:rgba(243,241,237,0.04);
+  border-left:3px solid var(--ivory);
+  padding:14px 18px;
+  margin:18px 0;
+  border-radius:0 var(--r) var(--r) 0;
+  font-size:14px;
+  color:var(--muted);
+}
+
+footer{
+  text-align:center;
+  font-size:13px;
+  color:var(--subtle);
+  padding:32px 20px calc(36px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:#050507;
+  line-height:1.7;
+}
+footer a{color:var(--muted);text-underline-offset:3px;text-decoration:underline}
+footer a:hover{color:#fff}
+.foot-group{margin-top:10px}
+.foot-label{
+  display:block;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--subtle);
+  margin-bottom:2px;
+}
+.foot-links-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px 16px;
+  margin-top:6px;
+}
+</style>
+</head>
+<body>
+
+<header class="standalone-topbar" aria-label="Navigation">
+  <a href="/" class="back-btn tap">
+    <span class="arr" aria-hidden="true">←</span>
+    <span>Retour à la boutique</span>
+  </a>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <header class="doc-head">
+      <h1 class="cond">Politique de confidentialité</h1>
+      <p>Dernière mise à jour : 18 décembre 2026. Information relative au traitement des données personnelles sur le site <strong>clawlypso.fr</strong> conformément au Règlement Général sur la Protection des Données (RGPD) et à la loi Informatique et Libertés.</p>
+    </header>
+
+    <!-- 1. Responsable du traitement -->
+    <section class="legal-section">
+      <h2 class="cond">1. Responsable du traitement</h2>
+      <ul>
+        <li><strong>Identité :</strong> Madame Calypso, Lola Alves (EI) — Nom commercial : <strong>Clawlypso</strong></li>
+        <li><strong>Forme juridique :</strong> Entrepreneur individuel (EI) — Micro-entreprise</li>
+        <li><strong>SIREN :</strong> 106 851 298 · <strong>SIRET :</strong> 106 851 298 00013</li>
+        <li><strong>Adresse professionnelle :</strong> 114 rue Marceau, 93100 Montreuil, France (domiciliation : Hellodom)</li>
+        <li><strong>Contact RGPD :</strong> <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a></li>
+      </ul>
+    </section>
+
+    <!-- 2. Données traitées, finalités et bases légales -->
+    <section class="legal-section">
+      <h2 class="cond">2. Données collectées, finalités et bases légales</h2>
+      <p>Dans le cadre du fonctionnement réel du site clawlypso.fr, les catégories de données suivantes sont susceptibles d’être traitées :</p>
+
+      <h3>A. Gestion des commandes, personnalisation et livraison</h3>
+      <ul>
+        <li><strong>Données traitées :</strong> nom et prénom, adresse e-mail, numéro de téléphone (facultatif), adresse postale de livraison (rue, code postal, ville, pays), informations de commande (produits, forme, longueur, prix, mode sizing kit), mesures des ongles (numéros de capsules ou millimètres), messages et demandes particulières.</li>
+        <li><strong>Finalité :</strong> fabrication sur mesure, préparation, suivi, expédition postale et envoi des e-mails transactionnels liés à la commande.</li>
+        <li><strong>Base légale :</strong> exécution du contrat de vente (article 6.1.b du RGPD).</li>
+      </ul>
+
+      <h3>B. Paiements en ligne (Stripe)</h3>
+      <ul>
+        <li><strong>Données traitées :</strong> montant, devise, référence de transaction (PaymentIntent), e-mail de reçu et statut du paiement (en attente / payé).</li>
+        <li><strong>Finalité :</strong> encaissement sécurisé des commandes et prévention de la fraude.</li>
+        <li><strong>Données bancaires :</strong> les numéros de carte bancaire, dates d’expiration et cryptogrammes sont saisis directement dans l’interface sécurisée de <strong>Stripe</strong>. <strong>Clawlypso ne reçoit ni ne stocke jamais les données bancaires des clientes.</strong></li>
+        <li><strong>Base légale :</strong> exécution du contrat (article 6.1.b du RGPD) et intérêt légitime de sécurité / prévention de la fraude (article 6.1.f du RGPD).</li>
+      </ul>
+
+      <h3>C. Formulaire de personnalisation sur mesure (Tally) et photographies</h3>
+      <ul>
+        <li><strong>Données traitées :</strong> informations saisies dans le formulaire intégré sur la page « Personnalisation » (coordonnées, souhaits de personnalisation, mesures, photos d’inspiration ou photos transmises par la cliente).</li>
+        <li><strong>Finalité :</strong> étude de faisabilité, échange préalable et établissement d’un devis sur mesure.</li>
+        <li><strong>Base légale :</strong> exécution de mesures précontractuelles prises à la demande de la cliente (article 6.1.b du RGPD).</li>
+      </ul>
+
+      <div class="notice-box">
+        <strong>Utilisation des photos transmises :</strong> Les photos d’inspiration et les photos transmises par la cliente servent uniquement à l’étude et à la réalisation de sa demande de personnalisation. Elles ne sont <strong>jamais publiées ni utilisées à des fins commerciales ou promotionnelles sans l’accord écrit préalable de la cliente</strong>.
+      </div>
+
+      <h3>D. Obligations comptables, fiscales et gestion des litiges</h3>
+      <ul>
+        <li><strong>Données traitées :</strong> historique des commandes, montants, dates et justificatifs de paiement.</li>
+        <li><strong>Finalité :</strong> tenue des obligations comptables et fiscales applicables à la micro-entreprise, gestion du service après-vente et des réclamations éventuelles.</li>
+        <li><strong>Base légale :</strong> respect d’obligations légales (article 6.1.c du RGPD) et intérêt légitime de gestion des litiges/preuves (article 6.1.f du RGPD).</li>
+      </ul>
+
+      <h3>E. Chargement technique des polices (Google Fonts)</h3>
+      <p>Les pages du site chargent actuellement des polices d’écriture depuis les serveurs de Google Fonts (Google LLC). Ce chargement technique entraîne la transmission de l’adresse IP du visiteur et d’en-têtes techniques de navigateur vers Google LLC (États-Unis).</p>
+    </section>
+
+    <!-- 3. Destinataires et sous-traitants -->
+    <section class="legal-section">
+      <h2 class="cond">3. Destinataires, sous-traitants et transferts hors UE</h2>
+      <p>Les données ne sont jamais vendues ni louées à des tiers. Elles sont traitées uniquement par les prestataires nécessaires au fonctionnement de la boutique :</p>
+      <ul>
+        <li><strong>Cloudflare, Inc.</strong> (États-Unis — réseau mondial) : hébergement du site (Cloudflare Pages), exécution du serveur (Cloudflare Workers) et stockage technique des commandes (Cloudflare KV). Transferts encadrés par le Data Processing Addendum (DPA) de Cloudflare incluant les Clauses Contractuelles Types (SCC) et la certification EU-U.S. Data Privacy Framework (DPF).</li>
+        <li><strong>Stripe Payments Europe, Ltd.</strong> (Irlande, UE) et ses affiliés : traitement sécurisé des paiements et prévention de la fraude. Pour les éventuels transferts hors UE, Stripe s’appuie sur ses mécanismes contractuels conformes au RGPD (SCC / DPF).</li>
+        <li><strong>Resend, Inc.</strong> (États-Unis) : envoi des e-mails transactionnels de confirmation de commande (expéditeur <code>commandes@clawlypso.fr</code> et copie administratrice vers <code>clawlypso@gmail.com</code>). Transferts encadrés par le DPA de Resend (SCC et certification EU-U.S. Data Privacy Framework).</li>
+        <li><strong>Tally BV</strong> (Gand, Belgique, UE) : collecte des demandes de personnalisation sur mesure. Tally indique héberger les réponses de formulaires au sein de l’Union européenne (sous-traitants techniques encadrés par le RGPD, y compris Cloudflare pour l’hébergement de certains fichiers joints).</li>
+        <li><strong>La Poste</strong> (France) : acheminement postal des commandes en Lettre Suivie (destinataire et adresse de livraison).</li>
+        <li><strong>Google LLC</strong> (États-Unis — Google Fonts) : fourniture technique des polices d’affichage du site (adresse IP transmise lors de la requête HTTP).</li>
+      </ul>
+      <p><em>Note :</em> Les e-mails de la boutique sont également reçus sur la boîte professionnelle <strong>clawlypso@gmail.com</strong> (Google LLC).</p>
+    </section>
+
+    <!-- 4. Durées de conservation -->
+    <section class="legal-section">
+      <h2 class="cond">4. Durées de conservation</h2>
+      <p>Clawlypso applique les principes de limitation de conservation suivants, conformément aux obligations légales françaises et aux recommandations de la CNIL :</p>
+      <ul>
+        <li><strong>Pièces comptables et justificatifs de commande :</strong> <strong>10 ans</strong> à compter de la clôture de l’exercice (article L. 123-22 du Code de commerce et article L. 102 B du Livre des procédures fiscales).</li>
+        <li><strong>Données de gestion commerciale, SAV et mesures liées aux commandes :</strong> pendant la durée de la relation commerciale, puis <strong>3 ans</strong> au maximum à des fins de suivi ou de relation commerciale après la dernière commande (<em>à noter techniquement : l’espace Cloudflare KV ne dispose pas à ce jour de purge automatique programmée ; la suppression s’effectue sur demande ou révision manuelle</em>).</li>
+        <li><strong>Photos d’inspiration et demandes de personnalisation (Tally / e-mail) :</strong> conservées le temps nécessaire à l’étude et à la réalisation de la commande, puis supprimées sur demande ou lors du tri manuel des dossiers. [Durée exacte de purge interne à confirmer par Clawlypso]</li>
+        <li><strong>Données traitées directement par Stripe, Resend, Cloudflare et Tally :</strong> conservées selon les durées prévues dans les politiques de confidentialité et contrats respectifs de chaque prestataire.</li>
+      </ul>
+    </section>
+
+    <!-- 5. Vos droits et réclamation CNIL -->
+    <section class="legal-section">
+      <h2 class="cond">5. Vos droits RGPD et réclamation auprès de la CNIL</h2>
+      <p>Conformément au RGPD et à la loi Informatique et Libertés, vous disposez des droits suivants sur vos données personnelles :</p>
+      <ul>
+        <li><strong>Droit d’accès</strong> (article 15) : obtenir confirmation du traitement et copie de vos données ;</li>
+        <li><strong>Droit de rectification</strong> (article 16) : faire corriger des données inexactes ou incomplètes ;</li>
+        <li><strong>Droit à l’effacement</strong> (article 17) : demander la suppression de vos données (hors obligations légales de conservation comptable) ;</li>
+        <li><strong>Droit à la limitation</strong> (article 18) : demander la suspension temporaire d’un traitement ;</li>
+        <li><strong>Droit à la portabilité</strong> (article 20) : recevoir les données fournies dans un format structuré ;</li>
+        <li><strong>Droit d’opposition</strong> (article 21) : vous opposer à un traitement fondé sur l’intérêt légitime pour des motifs tenant à votre situation particulière.</li>
+      </ul>
+      <p>Pour exercer l’un de ces droits, écrivez à : <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a>. Une réponse vous sera apportée dans un délai maximal d’un (1) mois (prolongeable selon la complexité de la demande).</p>
+
+      <h3>Réclamation auprès de la CNIL</h3>
+      <p>Si vous estimez que vos droits ne sont pas respectés après nous avoir contactés, vous pouvez adresser une réclamation à la <strong>Commission Nationale de l’Informatique et des Libertés (CNIL)</strong> :</p>
+      <ul>
+        <li><strong>Adresse :</strong> 3 Place de Fontenoy – TSA 80715 – 75334 Paris Cedex 07</li>
+        <li><strong>Site internet :</strong> <a href="https://www.cnil.fr" target="_blank" rel="noopener" style="color:var(--ivory);text-decoration:underline">https://www.cnil.fr</a></li>
+      </ul>
+    </section>
+  </article>
+</main>
+
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main<br>
+  <div class="foot-group">
+    <span class="foot-label">Commandes</span>
+    <div class="foot-links-row">
+      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+    </div>
+  </div>
+  <div class="foot-links-row">
+    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+  </div>
+</footer>
+
+</body>
+</html>

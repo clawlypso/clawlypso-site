@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Livraison, retours et remboursements – Clawlypso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --bg-elev:#111115;
+  --surface:#17171d;
+  --ivory:#f3f1ed;
+  --muted:#b6b1bb;
+  --subtle:#7e7a85;
+  --line:rgba(243,241,237,0.1);
+  --line-strong:rgba(243,241,237,0.26);
+  --wine:#6d0f23;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ivory);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:16px;
+  line-height:1.68;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+main{flex:1}
+a{color:inherit}
+.cond{font-family:"Bebas Neue","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.05em}
+.tap{transition:transform 95ms var(--ease-out),color .2s var(--ease-out),border-color .2s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+
+.standalone-topbar{
+  max-width:1160px;
+  margin:0 auto;
+  width:100%;
+  display:flex;
+  align-items:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 24px 8px;
+}
+@media(max-width:600px){
+  .standalone-topbar{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:6px 0;
+  color:var(--ivory);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-weight:500;
+  border-bottom:1px solid transparent;
+  transition:border-color .2s,color .2s;
+}
+.back-btn .arr{transition:transform .22s var(--ease-out)}
+.back-btn:hover{color:#fff;border-bottom-color:var(--ivory)}
+.back-btn:hover .arr{transform:translateX(-4px)}
+
+.doc-wrap{
+  max-width:880px;
+  width:100%;
+  margin:0 auto;
+  padding:12px 24px 72px;
+}
+@media(max-width:600px){
+  .doc-wrap{padding:8px 16px 52px}
+}
+
+.doc-head{
+  text-align:center;
+  padding:12px 0 32px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:32px;
+}
+.doc-head h1{
+  margin:0;
+  font-size:clamp(40px,7.5vw,70px);
+  line-height:.95;
+  color:#fff;
+  letter-spacing:.04em;
+}
+.doc-head p{
+  margin:12px auto 0;
+  max-width:660px;
+  color:var(--muted);
+  font-size:15px;
+}
+
+.step-cards{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:16px;
+  margin:24px 0 32px;
+}
+@media(min-width:640px){
+  .step-cards{grid-template-columns:1fr 1fr}
+}
+.step-card{
+  background:var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:24px 20px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.step-badge{
+  display:inline-block;
+  align-self:flex-start;
+  font-family:"Bebas Neue",sans-serif;
+  font-size:16px;
+  letter-spacing:.12em;
+  color:var(--ivory);
+  background:rgba(109,15,35,0.35);
+  border:1px solid rgba(109,15,35,0.65);
+  border-radius:4px;
+  padding:2px 8px;
+}
+.step-card h3{
+  margin:0;
+  font-size:20px;
+  color:#fff;
+}
+.step-card p{
+  margin:0;
+  font-size:14px;
+  color:var(--muted);
+  line-height:1.55;
+}
+
+.legal-section{
+  background:var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:28px 24px;
+  margin-bottom:24px;
+}
+@media(min-width:680px){
+  .legal-section{padding:34px 36px}
+}
+.legal-section h2{
+  margin:0 0 16px;
+  font-size:clamp(22px,3.5vw,28px);
+  color:#fff;
+  line-height:1.15;
+  border-bottom:1px solid var(--line);
+  padding-bottom:10px;
+}
+.legal-section h3{
+  margin:20px 0 8px;
+  font-size:17px;
+  font-weight:600;
+  color:var(--ivory);
+}
+.legal-section p{
+  margin:0 0 14px;
+  color:var(--muted);
+}
+.legal-section p strong{
+  color:var(--ivory);
+}
+.legal-section ul, .legal-section ol{
+  margin:0 0 14px;
+  padding-left:22px;
+  color:var(--muted);
+}
+.legal-section li{
+  margin-bottom:6px;
+}
+.notice-box{
+  background:rgba(243,241,237,0.04);
+  border-left:3px solid var(--ivory);
+  padding:14px 18px;
+  margin:18px 0;
+  border-radius:0 var(--r) var(--r) 0;
+  font-size:14px;
+  color:var(--muted);
+}
+
+footer{
+  text-align:center;
+  font-size:13px;
+  color:var(--subtle);
+  padding:32px 20px calc(36px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:#050507;
+  line-height:1.7;
+}
+footer a{color:var(--muted);text-underline-offset:3px;text-decoration:underline}
+footer a:hover{color:#fff}
+.foot-group{margin-top:10px}
+.foot-label{
+  display:block;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--subtle);
+  margin-bottom:2px;
+}
+.foot-links-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px 16px;
+  margin-top:6px;
+}
+</style>
+</head>
+<body>
+
+<header class="standalone-topbar" aria-label="Navigation">
+  <a href="/" class="back-btn tap">
+    <span class="arr" aria-hidden="true">←</span>
+    <span>Retour à la boutique</span>
+  </a>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <header class="doc-head">
+      <h1 class="cond">Livraison, retours et remboursements</h1>
+      <p>Dernière mise à jour : 18 décembre 2026. Toutes les informations pratiques sur la fabrication artisanale, l’expédition en Lettre Suivie, les retours, remboursements et garanties applicables sur <strong>clawlypso.fr</strong>.</p>
+    </header>
+
+    <!-- Distinction claire fabrication / acheminement -->
+    <div class="step-cards">
+      <div class="step-card">
+        <span class="step-badge">Étape 1 · Fabrication</span>
+        <h3 class="cond">5 à 10 jours ouvrés</h3>
+        <p>Fabrication artisanale à la main sur commande (délai indicatif à compter de la validation de la commande ou de la réception des tailles définitives).</p>
+      </div>
+      <div class="step-card">
+        <span class="step-badge">Étape 2 · Acheminement</span>
+        <h3 class="cond">3 à 4 jours ouvrés</h3>
+        <p>Acheminement postal estimé via <strong>La Poste</strong> en <strong>Lettre Suivie</strong>, uniquement en France métropolitaine.</p>
+      </div>
+    </div>
+
+    <!-- 1. Zone, mode et frais de livraison -->
+    <section class="legal-section">
+      <h2 class="cond">1. Zone, mode d’expédition et frais de livraison</h2>
+      <ul>
+        <li><strong>Zone de livraison :</strong> France métropolitaine uniquement.</li>
+        <li><strong>Transporteur :</strong> La Poste.</li>
+        <li><strong>Mode d’expédition :</strong> Lettre Suivie (« LIVRAISON AVEC SUIVI »).</li>
+        <li><strong>Frais de livraison :</strong> <strong>4,90 €</strong> par commande (montant actuellement configuré dans le panier).</li>
+        <li><strong>Délai légal maximal :</strong> sauf accord différent, livraison sous 30 jours maximum après conclusion du contrat et validation des tailles (article L. 216-1 du Code de la consommation).</li>
+      </ul>
+      <p>Les délais de fabrication (5 à 10 jours ouvrés) et d’acheminement (3 à 4 jours ouvrés) sont indicatifs et peuvent varier selon les périodes d’activité et les contraintes du transporteur.</p>
+    </section>
+
+    <!-- 2. Suivi et retards -->
+    <section class="legal-section">
+      <h2 class="cond">2. Suivi de commande et retards éventuels</h2>
+      <ol>
+        <li>Un e-mail de confirmation est envoyé après validation du paiement.</li>
+        <li>Après confection, la commande est expédiée en Lettre Suivie via La Poste et un numéro de suivi vous est communiqué pour suivre l’acheminement sur <a href="https://www.laposte.fr/outils/suivre-vos-envois" target="_blank" rel="noopener" style="color:var(--ivory);text-decoration:underline">laposte.fr</a>.</li>
+        <li>En cas de retard important ou d’absence de mise à jour du suivi, écrivez à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a> en précisant votre numéro de commande afin qu’une vérification ou enquête soit ouverte auprès de La Poste.</li>
+      </ol>
+    </section>
+
+    <!-- 3. Colis endommagé, produit non conforme, erreur de fabrication -->
+    <section class="legal-section">
+      <h2 class="cond">3. Colis endommagé, non-conformité et erreurs</h2>
+
+      <h3>Colis endommagé à la réception</h3>
+      <p>Si le colis arrive endommagé ou si un article est abîmé pendant le transport, contactez <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a> dès que possible en joignant votre numéro de commande et des photos nettes de l’emballage et des articles concernés. Cette démarche facilite le recours auprès du transporteur sans réduire vos droits légaux.</p>
+
+      <h3>Produit non conforme ou erreur de fabrication imputable à Clawlypso</h3>
+      <p>Si le produit livré présente un défaut de fabrication ou ne correspond pas au récapitulatif de commande (mauvaise forme, mauvaise longueur, taille non conforme aux mesures validées), Clawlypso prend en charge la rectification (remplacement gratuit ou remboursement selon la situation). Les garanties légales de conformité (2 ans, art. L. 217-3 et s. du Code de la consommation) et des vices cachés (art. 1641 et s. du Code civil) s’appliquent pleinement.</p>
+
+      <h3>Erreur de mesure fournie par la cliente</h3>
+      <div class="notice-box">
+        Une erreur de mesure commise par la cliente lors de sa commande ne constitue pas une erreur de fabrication de Clawlypso. Si les capsules reçues correspondent exactement aux tailles transmises mais ne vont pas à vos ongles, elles ne relèvent pas de la garantie de conformité. Pour limiter ce risque, un <strong>sizing kit offert</strong> peut être choisi avec chaque set (option « Je n’ai pas mes tailles »). En cas d’erreur sur une mesure, vous pouvez écrire à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a> pour étudier une solution adaptée.
+      </div>
+    </section>
+
+    <!-- 4. Rétractation, retours et remboursements -->
+    <section class="legal-section">
+      <h2 class="cond">4. Droit de rétractation, retours et remboursements</h2>
+
+      <h3>A. Sets de press-on nails personnalisés</h3>
+      <p>Conformément à l’<strong>article L. 221-28, 3° du Code de la consommation</strong>, les sets de press-on nails confectionnés selon les spécifications de la cliente (forme, longueur, personnalisation et mesures individuelles) sont <strong>exclus du droit de rétractation</strong>.</p>
+      <p><strong>Important :</strong> l’absence de droit de rétractation pour changement d’avis ne signifie jamais une absence de recours ni de possibilité de remboursement. En cas de colis perdu, de produit endommagé, de défaut de fabrication ou de non-conformité, vos droits légaux de remplacement ou de remboursement demeurent intégralement applicables.</p>
+
+      <h3>B. Produits standards (droit de rétractation de 14 jours)</h3>
+      <p>Les produits standards non personnalisés — notamment le <strong>porte-clés NFC</strong> et le <strong>sizing kit acheté seul</strong> — bénéficient du droit de rétractation légal de <strong>14 jours</strong> à compter de la réception (article L. 221-18 du Code de la consommation).</p>
+      <ul>
+        <li>Déclarez votre rétractation (sans motif obligatoire) via la page dédiée <a href="/retractation.html" style="color:var(--ivory);text-decoration:underline">Exercer mon droit de rétractation</a> (dispositif en ligne conforme aux articles L. 221-21 et D. 221-5 du Code de la consommation, en vigueur depuis le 19 juin 2026) ou par e-mail à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a>.</li>
+        <li>Votre déclaration est enregistrée immédiatement avec sa date et son heure d’envoi, et un accusé de réception automatique vous est transmis par e-mail (sans adresse de retour).</li>
+        <li>Aucune adresse de retour n’est publiée sur le site. Pour obtenir les modalités pratiques et l’adresse de renvoi, répondez à l’accusé de réception ou écrivez à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a> : ces informations vous seront communiquées personnellement par e-mail.</li>
+        <li>Retournez l’article non utilisé, complet et en bon état dans les 14 jours suivant votre notification (frais de retour à la charge de la cliente).</li>
+        <li>Le remboursement (prix de l’article et frais de livraison initiaux standards) intervient dans les 14 jours suivant la notification (ou jusqu’à réception du bien ou preuve d’expédition, selon l’article L. 221-24 du Code de la consommation).</li>
+      </ul>
+    </section>
+
+    <!-- 5. Contact et médiation -->
+    <section class="legal-section">
+      <h2 class="cond">5. Contact et médiation</h2>
+      <p>Pour toute question liée à votre livraison, un retour ou un remboursement : <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a>.</p>
+      <p>En cas de litige non résolu à l’amiable, vous pouvez saisir gratuitement le médiateur de la consommation : <strong>Société Médiation Professionnelle (SMP)</strong> — Alterita, 5 rue Salvaing, 12000 Rodez — <a href="https://www.mediateur-consommation-smp.fr" target="_blank" rel="noopener" style="color:var(--ivory);text-decoration:underline">https://www.mediateur-consommation-smp.fr</a>.</p>
+    </section>
+  </article>
+</main>
+
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main<br>
+  <div class="foot-group">
+    <span class="foot-label">Commandes</span>
+    <div class="foot-links-row">
+      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+    </div>
+  </div>
+  <div class="foot-links-row">
+    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+  </div>
+</footer>
+
+</body>
+</html>

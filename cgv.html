@@ -1,1 +1,420 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conditions de vente – Claw Lypso</title><style>body{font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:0 20px;line-height:1.6;color:#111}h1{font-size:24px}h2{font-size:17px;margin-top:28px}</style></head><body><p><a href="/">← Retour au site</a></p><h1>Conditions de vente</h1><p>[À compléter et à faire relire : produits et prix, fabrication sur mesure à la main, paiement en ligne (SumUp), livraison en Lettre Suivie et frais, délais, retours et rétractation, service après-vente, contact.]</p></body></html>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conditions Générales de Vente – Clawlypso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --bg-elev:#111115;
+  --surface:#17171d;
+  --ivory:#f3f1ed;
+  --muted:#b6b1bb;
+  --subtle:#7e7a85;
+  --line:rgba(243,241,237,0.1);
+  --line-strong:rgba(243,241,237,0.26);
+  --wine:#6d0f23;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ivory);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:16px;
+  line-height:1.68;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+main{flex:1}
+a{color:inherit}
+.cond{font-family:"Bebas Neue","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.05em}
+.tap{transition:transform 95ms var(--ease-out),color .2s var(--ease-out),border-color .2s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+
+.standalone-topbar{
+  max-width:1160px;
+  margin:0 auto;
+  width:100%;
+  display:flex;
+  align-items:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 24px 8px;
+}
+@media(max-width:600px){
+  .standalone-topbar{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:6px 0;
+  color:var(--ivory);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-weight:500;
+  border-bottom:1px solid transparent;
+  transition:border-color .2s,color .2s;
+}
+.back-btn .arr{transition:transform .22s var(--ease-out)}
+.back-btn:hover{color:#fff;border-bottom-color:var(--ivory)}
+.back-btn:hover .arr{transform:translateX(-4px)}
+
+.doc-wrap{
+  max-width:880px;
+  width:100%;
+  margin:0 auto;
+  padding:12px 24px 72px;
+}
+@media(max-width:600px){
+  .doc-wrap{padding:8px 16px 52px}
+}
+
+.doc-head{
+  text-align:center;
+  padding:12px 0 32px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:32px;
+}
+.doc-head h1{
+  margin:0;
+  font-size:clamp(40px,7.5vw,70px);
+  line-height:.95;
+  color:#fff;
+  letter-spacing:.04em;
+}
+.doc-head p{
+  margin:12px auto 0;
+  max-width:660px;
+  color:var(--muted);
+  font-size:15px;
+}
+
+.legal-section{
+  background:var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:28px 24px;
+  margin-bottom:24px;
+}
+@media(min-width:680px){
+  .legal-section{padding:34px 36px}
+}
+.legal-section h2{
+  margin:0 0 16px;
+  font-size:clamp(22px,3.5vw,28px);
+  color:#fff;
+  line-height:1.15;
+  border-bottom:1px solid var(--line);
+  padding-bottom:10px;
+}
+.legal-section h3{
+  margin:20px 0 8px;
+  font-size:17px;
+  font-weight:600;
+  color:var(--ivory);
+}
+.legal-section p{
+  margin:0 0 14px;
+  color:var(--muted);
+}
+.legal-section p strong{
+  color:var(--ivory);
+}
+.legal-section ul, .legal-section ol{
+  margin:0 0 14px;
+  padding-left:22px;
+  color:var(--muted);
+}
+.legal-section li{
+  margin-bottom:6px;
+}
+.notice-box{
+  background:rgba(243,241,237,0.04);
+  border-left:3px solid var(--ivory);
+  padding:14px 18px;
+  margin:18px 0;
+  border-radius:0 var(--r) var(--r) 0;
+  font-size:14px;
+  color:var(--muted);
+}
+.sample-form{
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  border-radius:var(--r);
+  padding:20px;
+  margin:16px 0;
+  font-size:14px;
+  color:var(--muted);
+}
+
+footer{
+  text-align:center;
+  font-size:13px;
+  color:var(--subtle);
+  padding:32px 20px calc(36px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:#050507;
+  line-height:1.7;
+}
+footer a{color:var(--muted);text-underline-offset:3px;text-decoration:underline}
+footer a:hover{color:#fff}
+.foot-group{margin-top:10px}
+.foot-label{
+  display:block;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--subtle);
+  margin-bottom:2px;
+}
+.foot-links-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px 16px;
+  margin-top:6px;
+}
+</style>
+</head>
+<body>
+
+<header class="standalone-topbar" aria-label="Navigation">
+  <a href="/" class="back-btn tap">
+    <span class="arr" aria-hidden="true">←</span>
+    <span>Retour à la boutique</span>
+  </a>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <header class="doc-head">
+      <h1 class="cond">Conditions Générales de Vente</h1>
+      <p>Version 2026-12-18 (en vigueur au 18 décembre 2026). Les présentes Conditions Générales de Vente (CGV) régissent l’ensemble des ventes conclues à distance sur le site <strong>clawlypso.fr</strong> entre Clawlypso et toute personne physique agissant en qualité de consommatrice.</p>
+    </header>
+
+    <!-- 1. Identification du vendeur -->
+    <section class="legal-section">
+      <h2 class="cond">Article 1 – Identification du vendeur</h2>
+      <p>Les ventes effectuées sur le site <strong>clawlypso.fr</strong> sont conclues avec :</p>
+      <ul>
+        <li><strong>Nom commercial :</strong> Clawlypso</li>
+        <li><strong>Identité de l’entrepreneuse individuelle :</strong> Madame Calypso, Lola Alves (EI)</li>
+        <li><strong>Forme juridique et régime :</strong> Entrepreneur individuel (EI) — Micro-entreprise</li>
+        <li><strong>SIREN :</strong> 106 851 298 · <strong>SIRET du siège :</strong> 106 851 298 00013</li>
+        <li><strong>RCS :</strong> 106 851 298 R.C.S. Bobigny</li>
+        <li><strong>Code APE :</strong> 4791B (Vente à distance sur catalogue spécialisé)</li>
+        <li><strong>Date de commencement d’activité :</strong> 25/06/2026</li>
+        <li><strong>Adresse professionnelle :</strong> 114 rue Marceau, 93100 Montreuil, France (domiciliation assurée par Hellodom)</li>
+        <li><strong>E-mail professionnel :</strong> <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a></li>
+        <li><strong>Téléphone professionnel :</strong> [Numéro de téléphone professionnel dédié à renseigner avant mise en commercialisation]</li>
+        <li><strong>TVA :</strong> TVA non applicable, article 293 B du CGI</li>
+      </ul>
+      <p>Clawlypso se réserve le droit d’adapter ou de modifier les présentes CGV à tout moment. Les CGV applicables sont celles en vigueur à la date de passation de la commande.</p>
+    </section>
+
+    <!-- 2. Activité et produits -->
+    <section class="legal-section">
+      <h2 class="cond">Article 2 – Activité, produits et caractéristiques</h2>
+      <p>Clawlypso exerce une activité de vente à distance de faux ongles en gel sculptés sur mesure (press-on nails), réalisés à la main et expédiés par voie postale.</p>
+      <p>Les commandes passées sur le site ou sur devis peuvent concerner :</p>
+      <ul>
+        <li><strong>Des sets de press-on nails personnalisés</strong> (catalogue de la boutique, configurés selon la forme, la longueur et les tailles de la cliente) ;</li>
+        <li><strong>Des reproductions inspirées de photos fournies par les clientes</strong> (demandes sur mesure via le formulaire dédié) ;</li>
+        <li><strong>Des compositions personnalisées</strong> créées selon les envies et précisions de la cliente (sur devis) ;</li>
+        <li><strong>Des accessoires</strong> (notamment le porte-clés NFC au tarif indiqué sur la boutique : 12,00 €) ;</li>
+        <li><strong>Des sizing kits</strong> permettant de déterminer ses tailles avant de commander un set (offert avec chaque set si l’option est sélectionnée, ou vendu seul au tarif indiqué sur la boutique : 6,00 €).</li>
+      </ul>
+      <h3>Fabrication artisanale et kit inclus</h3>
+      <ul>
+        <li>Chaque set étant réalisé à la main de manière artisanale, de très légères variations de placement, de nuances de teinte ou de reflets peuvent exister par rapport aux photographies de présentation, sans que cela ne constitue un défaut de conformité.</li>
+        <li>Chaque set de press-on nails est livré dans sa boîte avec un kit de pose comprenant : 1 bâtonnet de buis, 1 mini lime, 1 mini buffer, 2 lingettes alcoolisées, 2 feuilles de gel pads et 1 colle.</li>
+        <li>La durée de tenue dépend de la préparation de l’ongle naturel, de la méthode de fixation choisie (gel pads ou colle) et de l’entretien quotidien. Aucune durée fixe de port n’est garantie.</li>
+        <li>Les press-on nails sont conçus pour être réutilisables lorsqu’ils sont posés, retirés et entretenus avec soin.</li>
+      </ul>
+    </section>
+
+    <!-- 3. Personnalisation, mesures et responsabilités -->
+    <section class="legal-section">
+      <h2 class="cond">Article 3 – Personnalisation, formes, longueurs et prise de mesures</h2>
+      <p>Pour chaque set de press-on nails, la cliente choisit sa personnalisation parmi les options disponibles sur le site :</p>
+      <ul>
+        <li><strong>Formes disponibles :</strong> Amande, Carré, Stiletto, Rond.</li>
+        <li><strong>Longueurs disponibles :</strong> XS, S, M, L, XL selon la forme sélectionnée :
+          <ul>
+            <li>Amande : XS, S, M, L</li>
+            <li>Carré : XS, M, L, XL</li>
+            <li>Stiletto : M, L, XL</li>
+            <li>Rond : L</li>
+          </ul>
+        </li>
+        <li><strong>Éléments que la cliente peut transmettre :</strong> les numéros de ses capsules (pouce, index, majeur, annulaire, auriculaire pour chaque main), ses mesures en millimètres, des photos d’inspiration (via le formulaire de personnalisation) ainsi que ses préférences et demandes particulières.</li>
+      </ul>
+
+      <h3>Comment communiquer ses mesures</h3>
+      <p>Deux options sont proposées sur la fiche produit :</p>
+      <ul>
+        <li><strong>« J’ai mes tailles » :</strong> la cliente renseigne les 10 mesures (main gauche et main droite), soit en numéros de capsules, soit en millimètres (en mesurant la partie la plus large de chaque ongle naturel avec un ruban adhésif et une règle).</li>
+        <li><strong>« Je n’ai pas mes tailles » (Sizing kit offert) :</strong> un sizing kit est offert et ajouté à la commande afin que la cliente essaie les capsules chez elle et communique ensuite ses tailles définitives par e-mail à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a>. La fabrication du set débute après réception de ces tailles.</li>
+      </ul>
+
+      <h3>Distinction entre erreur de mesure et erreur de fabrication</h3>
+      <div class="notice-box">
+        <strong>Erreur de mesure fournie par la cliente :</strong> La cliente est responsable de l’exactitude des tailles et mesures qu’elle transmet. Si le set livré respecte strictement les tailles communiquées lors de la commande mais ne convient pas en raison d’une erreur de mesure de la cliente, il ne s’agit pas d’un défaut de conformité ni d’une erreur de fabrication imputable à Clawlypso.<br><br>
+        <strong>Erreur de fabrication de Clawlypso :</strong> Si le set livré ne correspond pas aux caractéristiques ou tailles validées sur le récapitulatif de commande (mauvaise forme, mauvaise longueur, taille de capsule différente de celle renseignée, ou défaut de fabrication), Clawlypso assume la rectification (remplacement gratuit ou remboursement selon la situation).
+      </div>
+    </section>
+
+    <!-- 4. Processus de commande et devis -->
+    <section class="legal-section">
+      <h2 class="cond">Article 4 – Processus de commande et validation</h2>
+      <p>Les commandes sur la boutique suivent les étapes suivantes :</p>
+      <ol>
+        <li>Sélection du ou des articles et configuration éventuelle (forme, longueur, tailles ou sizing kit offert, demande facultative).</li>
+        <li>Vérification du panier avec possibilité de retirer un article et de consulter le sous-total, les frais de livraison et le total.</li>
+        <li>Saisie des coordonnées de livraison (nom complet, e-mail, téléphone facultatif, adresse, code postal, ville, pays).</li>
+        <li>Vérification et acceptation expresse des présentes Conditions Générales de Vente par case à cocher (non pré-cochée) avant validation finale du paiement ; la version acceptée et la date sont enregistrées avec la commande.</li>
+        <li>Validation du paiement sécurisé via Stripe (« Commander et payer » — commande avec obligation de paiement).</li>
+        <li>Envoi d’un e-mail de confirmation récapitulant le numéro de commande, les articles commandés, les montants et l’adresse de livraison.</li>
+      </ol>
+      <p>Pour les créations sur devis (modèle « joker » ou demandes de personnalisation via le formulaire Tally), un devis personnalisé est établi après étude de la demande.</p>
+    </section>
+
+    <!-- 5. Prix et TVA -->
+    <section class="legal-section">
+      <h2 class="cond">Article 5 – Prix et TVA</h2>
+      <p>Les prix affichés sur le site sont exprimés en euros (€). Clawlypso relevant du régime de la franchise en base de TVA, la mention légale applicable est :</p>
+      <p><strong>« TVA non applicable, article 293 B du CGI ».</strong></p>
+      <p>Les frais de livraison (« LIVRAISON AVEC SUIVI ») s’élèvent actuellement à <strong>4,90 €</strong> par commande en France métropolitaine et sont indiqués distinctement dans le panier avant la validation finale.</p>
+    </section>
+
+    <!-- 6. Paiement et Stripe -->
+    <section class="legal-section">
+      <h2 class="cond">Article 6 – Paiement et sécurité</h2>
+      <p>Le paiement est exigible en totalité lors de la commande. Les paiements en ligne sont traités par le prestataire sécurisé <strong>Stripe</strong> (Stripe Payments Europe, Ltd.).</p>
+      <p>Les moyens de paiement disponibles sont ceux effectivement activés et affichés par l’interface sécurisée de paiement Stripe lors de la validation de la commande (notamment par carte bancaire).</p>
+      <p>Les coordonnées bancaires sont directement saisies dans l’interface chiffrée de Stripe et ne transitent ni ne sont jamais stockées sur les serveurs de Clawlypso.</p>
+    </section>
+
+    <!-- 7. Fabrication et livraison -->
+    <section class="legal-section">
+      <h2 class="cond">Article 7 – Délais de fabrication, livraison et suivi</h2>
+      <p><strong>Zone de livraison :</strong> France métropolitaine uniquement.</p>
+      <p><strong>Transporteur et mode d’envoi :</strong> La Poste, en <strong>Lettre Suivie</strong> (frais forfaitaires de 4,90 € configurés dans le panier).</p>
+      <p>Le délai total de réception se décompose en deux étapes distinctes :</p>
+      <ul>
+        <li><strong>Temps indicatif de fabrication artisanale :</strong> <strong>5 à 10 jours ouvrés</strong> à compter de la validation de la commande (ou de la réception des tailles définitives lorsque le sizing kit offert a été choisi).</li>
+        <li><strong>Délai indicatif d’acheminement postal :</strong> <strong>3 à 4 jours ouvrés</strong> via La Poste en Lettre Suivie.</li>
+      </ul>
+      <p>Ces délais sont indicatifs et peuvent varier selon les périodes d’activité et les contraintes du transporteur. Conformément à l’article L. 216-1 du Code de la consommation, en l’absence de délai convenu différent, Clawlypso s’engage à livrer la commande dans un délai maximal de <strong>30 jours</strong> à compter de la conclusion du contrat (ou de la fourniture des tailles définitives nécessaires à la fabrication sur mesure).</p>
+      <p>Conformément à l’article L. 216-4 du Code de la consommation, le risque de perte ou d’endommagement des biens est transféré à la cliente au moment où celle-ci (ou un tiers désigné par elle) prend physiquement possession du colis.</p>
+      <p>En cas de colis endommagé, spolié ou perdu, la cliente est invitée à contacter rapidement <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a> (avec des photos de l’emballage et du contenu en cas d’avarie) afin qu’une réclamation soit ouverte auprès de La Poste et qu’une solution adaptée (remplacement ou remboursement) soit proposée. Un délai de signalement recommandé n’écarte en aucun cas les droits légaux de la cliente.</p>
+    </section>
+
+    <!-- 8. Droit de rétractation -->
+    <section class="legal-section">
+      <h2 class="cond">Article 8 – Droit de rétractation</h2>
+
+      <h3>A. Sets de press-on nails confectionnés sur mesure (exclusion légale)</h3>
+      <div class="notice-box">
+        <strong>Article L. 221-28, 3° du Code de la consommation :</strong><br>
+        Le droit de rétractation ne peut être exercé pour les contrats de fourniture de biens confectionnés selon les spécifications du consommateur ou nettement personnalisés.<br><br>
+        Tous les sets de press-on nails Clawlypso (catalogue configuré ou créations sur devis) étant confectionnés à la main selon les choix (forme, longueur, personnalisation) et les mesures propres à chaque cliente, <strong>ils ne bénéficient pas du droit de rétractation</strong>. Cette exclusion ne supprime toutefois ni les garanties légales ni les recours en cas de produit non conforme, endommagé ou d’erreur de fabrication.
+      </div>
+
+      <h3>B. Produits standards non personnalisés (droit de rétractation de 14 jours)</h3>
+      <p>Conformément à l’article L. 221-18 du Code de la consommation, pour les produits standards non confectionnés selon les spécifications de la cliente — notamment le <strong>porte-clés NFC</strong> et le <strong>sizing kit acheté seul</strong> — la cliente dispose d’un délai de <strong>14 jours</strong> à compter de la réception du bien pour exercer son droit de rétractation sans avoir à motiver sa décision.</p>
+      <p>La cliente peut exercer son droit de rétractation sans avoir à indiquer de motif, directement via la page dédiée <a href="/retractation.html" style="color:var(--ivory);text-decoration:underline">Exercer mon droit de rétractation</a> (dispositif en ligne permanent conforme aux articles L. 221-21 et D. 221-5 du Code de la consommation, en vigueur depuis le 19 juin 2026) ou par e-mail à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a>.</p>
+      <p>Sa déclaration est enregistrée immédiatement avec sa date et son heure d’envoi, et un accusé de réception automatique lui est adressé par e-mail (sans adresse de retour). Aucune adresse de retour n’est publiée sur le site : la cliente est invitée à contacter Clawlypso à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a> (ou en répondant à son accusé de réception) afin d’obtenir personnellement les modalités pratiques et l’adresse à laquelle renvoyer son article. L’absence d’adresse de retour sur le site n’empêche ni ne retarde l’enregistrement de la déclaration.</p>
+      <p>La cliente doit renvoyer le produit dans un délai maximal de 14 jours suivant la communication de sa décision de rétractation, à ses frais (sauf mention contraire), en bon état et non utilisé, selon les modalités et à l’adresse communiquées personnellement par e-mail par Clawlypso.</p>
+      <p>Conformément à l’article L. 221-24 du Code de la consommation, le remboursement (comprenant les frais de livraison initiaux standards) intervient dans un délai maximal de 14 jours à compter de la date à laquelle Clawlypso est informée de la décision de rétractation (le remboursement pouvant être différé jusqu’à récupération des biens ou preuve d’expédition).</p>
+
+      <h3>Modèle de notification par e-mail (produits standards uniquement)</h3>
+      <div class="sample-form">
+        À l’attention de Clawlypso — Calypso, Lola Alves (EI)<br>
+        E-mail : clawlypso@gmail.com<br>
+        (ou formulaire en ligne : <a href="/retractation.html" style="color:var(--ivory);text-decoration:underline">clawlypso.fr/retractation.html</a>)<br><br>
+        Je vous notifie par la présente ma rétractation du contrat portant sur la vente du bien standard ci-dessous :<br>
+        - Produit concerné : [ex. Porte-clés NFC / Sizing kit acheté seul]<br>
+        - Commandé le [date] / reçu le [date]<br>
+        - Numéro de commande : [numéro]<br>
+        - Nom de la cliente : [nom et prénom]<br>
+        - Adresse e-mail de la cliente : [e-mail]<br>
+        <em>Aucun motif n’est obligatoire. Les modalités et l’adresse de retour vous seront communiquées personnellement par e-mail.</em>
+      </div>
+    </section>
+
+    <!-- 9. Garanties légales -->
+    <section class="legal-section">
+      <h2 class="cond">Article 9 – Garanties légales</h2>
+      <p>Tous les produits vendus par Clawlypso (y compris les sets personnalisés) bénéficient des garanties légales obligatoires prévues par le droit français :</p>
+
+      <h3>Garantie légale de conformité (articles L. 217-3 et suivants du Code de la consommation)</h3>
+      <p>La cliente dispose d’un délai de <strong>deux (2) ans</strong> à compter de la délivrance du bien pour obtenir la mise en œuvre de la garantie légale de conformité en cas d’apparition d’un défaut de conformité. Elle peut choisir entre la réparation ou le remplacement du bien, sous réserve des conditions de coût prévues par l’article L. 217-12 du Code de la consommation. Elle est dispensée de rapporter la preuve de l’existence du défaut de conformité durant les vingt-quatre (24) mois suivant la délivrance du bien (biens neufs).</p>
+
+      <h3>Garantie légale des vices cachés (articles 1641 à 1649 du Code civil)</h3>
+      <p>La cliente peut également décider de mettre en œuvre la garantie contre les défauts cachés de la chose vendue au sens de l’article 1641 du Code civil. Dans cette hypothèse, elle peut choisir entre la résolution de la vente ou une réduction du prix conformément à l’article 1644 du Code civil. L’action doit être intentée dans un délai de deux (2) ans à compter de la découverte du vice.</p>
+    </section>
+
+    <!-- 10. Réclamations et médiation -->
+    <section class="legal-section">
+      <h2 class="cond">Article 10 – Réclamations et médiation de la consommation</h2>
+      <p>Pour toute réclamation relative à une commande, la cliente doit d’abord contacter Clawlypso par écrit à l’adresse <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a> en précisant son numéro de commande et l’objet de sa demande.</p>
+      <p>Conformément aux articles L. 612-1 et suivants et R. 616-1 du Code de la consommation, en cas d’échec de la demande de réclamation auprès de Clawlypso (ou en l’absence de réponse dans un délai raisonnable), la cliente a la possibilité de recourir gratuitement à un médiateur de la consommation en vue de la résolution amiable du litige :</p>
+      <ul>
+        <li><strong>Organisme de médiation :</strong> Société Médiation Professionnelle (SMP)</li>
+        <li><strong>Adresse postale :</strong> Alterita, 5 rue Salvaing, 12000 Rodez, France</li>
+        <li><strong>Site internet :</strong> <a href="https://www.mediateur-consommation-smp.fr" target="_blank" rel="noopener" style="color:var(--ivory);text-decoration:underline">https://www.mediateur-consommation-smp.fr</a></li>
+      </ul>
+    </section>
+
+    <!-- 11. Propriété intellectuelle -->
+    <section class="legal-section">
+      <h2 class="cond">Article 11 – Propriété intellectuelle</h2>
+      <p>Le logo Clawlypso, l’identité visuelle, les photographies, les textes, les créations et l’ensemble des contenus du site sont la propriété exclusive de Clawlypso (Calypso, Lola Alves – EI). Toute reproduction ou utilisation sans accord écrit préalable est interdite.</p>
+    </section>
+
+    <!-- 12. Données personnelles -->
+    <section class="legal-section">
+      <h2 class="cond">Article 12 – Données personnelles</h2>
+      <p>Les modalités de traitement des données personnelles des clientes sont détaillées dans la <a href="/confidentialite.html" style="color:var(--ivory);text-decoration:underline">Politique de confidentialité</a> du site. Les photos transmises pour une demande de personnalisation ne sont jamais publiées sans l’accord écrit préalable de la cliente.</p>
+    </section>
+
+    <!-- 13. Droit applicable -->
+    <section class="legal-section">
+      <h2 class="cond">Article 13 – Droit applicable</h2>
+      <p>Les présentes CGV sont soumises au droit français. À défaut de résolution amiable ou de médiation, tout litige relève des juridictions françaises compétentes conformément aux règles légales applicables aux consommateurs (article R. 631-3 du Code de la consommation).</p>
+    </section>
+  </article>
+</main>
+
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main<br>
+  <div class="foot-group">
+    <span class="foot-label">Commandes</span>
+    <div class="foot-links-row">
+      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+    </div>
+  </div>
+  <div class="foot-links-row">
+    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Exercer mon droit de rétractation – Clawlypso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --bg-elev:#111115;
+  --surface:#17171d;
+  --ivory:#f3f1ed;
+  --muted:#b6b1bb;
+  --subtle:#7e7a85;
+  --line:rgba(243,241,237,0.1);
+  --line-strong:rgba(243,241,237,0.26);
+  --wine:#6d0f23;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  --r:6px;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ivory);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:16px;
+  line-height:1.68;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+main{flex:1}
+a{color:inherit}
+.cond{font-family:"Bebas Neue","Arial Narrow",sans-serif;text-transform:uppercase;font-weight:400;letter-spacing:.05em}
+.tap{transition:transform 95ms var(--ease-out),color .2s var(--ease-out),border-color .2s var(--ease-out)}
+.tap:active{transform:scale(0.97)}
+
+.standalone-topbar{
+  max-width:1160px;
+  margin:0 auto;
+  width:100%;
+  display:flex;
+  align-items:center;
+  padding:calc(16px + env(safe-area-inset-top,0px)) 24px 8px;
+}
+@media(max-width:600px){
+  .standalone-topbar{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:6px 0;
+  color:var(--ivory);
+  text-decoration:none;
+  font-size:13px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  font-weight:500;
+  border-bottom:1px solid transparent;
+  transition:border-color .2s,color .2s;
+}
+.back-btn .arr{transition:transform .22s var(--ease-out)}
+.back-btn:hover{color:#fff;border-bottom-color:var(--ivory)}
+.back-btn:hover .arr{transform:translateX(-4px)}
+
+.doc-wrap{
+  max-width:780px;
+  width:100%;
+  margin:0 auto;
+  padding:12px 24px 72px;
+}
+@media(max-width:600px){
+  .doc-wrap{padding:8px 16px 52px}
+}
+
+.doc-head{
+  text-align:center;
+  padding:12px 0 32px;
+  border-bottom:1px solid var(--line);
+  margin-bottom:32px;
+}
+.doc-head h1{
+  margin:0;
+  font-size:clamp(36px,7vw,62px);
+  line-height:.96;
+  color:#fff;
+  letter-spacing:.04em;
+}
+.doc-head p{
+  margin:12px auto 0;
+  max-width:620px;
+  color:var(--muted);
+  font-size:15px;
+}
+
+.legal-section{
+  background:var(--bg-elev);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:28px 24px;
+  margin-bottom:24px;
+}
+@media(min-width:680px){
+  .legal-section{padding:34px 36px}
+}
+.legal-section h2{
+  margin:0 0 14px;
+  font-size:clamp(22px,3.5vw,28px);
+  color:#fff;
+  line-height:1.15;
+  border-bottom:1px solid var(--line);
+  padding-bottom:10px;
+}
+.legal-section p{margin:0 0 14px;color:var(--muted)}
+.legal-section p strong{color:var(--ivory)}
+.notice-box{
+  background:rgba(243,241,237,0.04);
+  border-left:3px solid var(--ivory);
+  padding:14px 18px;
+  margin:0 0 22px;
+  border-radius:0 var(--r) var(--r) 0;
+  font-size:14px;
+  color:var(--muted);
+}
+
+.wf-field{display:block;margin-top:16px}
+.wf-field span{
+  display:block;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:6px;
+}
+.wf-field input,
+.wf-field select,
+.wf-field textarea{
+  width:100%;
+  min-height:46px;
+  padding:10px 14px;
+  background:var(--bg);
+  color:var(--ivory);
+  border:1px solid var(--line-strong);
+  border-radius:var(--r);
+  font-family:inherit;
+  font-size:16px;
+}
+.wf-field input:focus,
+.wf-field select:focus,
+.wf-field textarea:focus{
+  outline:none;
+  border-color:var(--ivory);
+}
+.wf-field textarea{min-height:92px;resize:vertical}
+.wf-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.wf-msg{
+  margin-top:14px;
+  font-size:14px;
+  color:#e5a4b2;
+  min-height:1.2em;
+}
+.wf-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-height:50px;
+  margin-top:18px;
+  padding:14px 26px;
+  background:var(--ivory);
+  color:#09090b;
+  border:1px solid var(--ivory);
+  border-radius:var(--r);
+  font-family:"Bebas Neue","Arial Narrow",sans-serif;
+  font-size:20px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  cursor:pointer;
+}
+.wf-btn:hover:not(:disabled){background:#fff;border-color:#fff}
+.wf-btn:disabled{opacity:.55;cursor:not-allowed}
+.wf-note{
+  margin-top:14px;
+  font-size:13px;
+  color:var(--subtle);
+  line-height:1.55;
+}
+.ok-box{
+  background:rgba(243,241,237,0.05);
+  border:1px solid var(--line-strong);
+  border-left:3px solid var(--ivory);
+  border-radius:0 var(--r) var(--r) 0;
+  padding:20px 22px;
+}
+.ok-box h2{border:0;padding:0;margin:0 0 10px}
+.ok-meta{
+  margin:12px 0;
+  padding:12px 14px;
+  background:var(--surface);
+  border-radius:var(--r);
+  font-size:14px;
+  color:var(--ivory);
+}
+
+footer{
+  text-align:center;
+  font-size:13px;
+  color:var(--subtle);
+  padding:32px 20px calc(36px + env(safe-area-inset-bottom,0px));
+  border-top:1px solid var(--line);
+  background:#050507;
+  line-height:1.7;
+}
+footer a{color:var(--muted);text-underline-offset:3px;text-decoration:underline}
+footer a:hover{color:#fff}
+.foot-group{margin-top:10px}
+.foot-label{
+  display:block;
+  font-size:11px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--subtle);
+  margin-bottom:2px;
+}
+.foot-links-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px 16px;
+  margin-top:6px;
+}
+</style>
+</head>
+<body>
+
+<header class="standalone-topbar" aria-label="Navigation">
+  <a href="/" class="back-btn tap">
+    <span class="arr" aria-hidden="true">←</span>
+    <span>Retour à la boutique</span>
+  </a>
+</header>
+
+<main>
+  <article class="doc-wrap">
+    <header class="doc-head">
+      <h1 class="cond">Exercer mon droit de rétractation</h1>
+      <p>Déclaration en ligne dédiée aux <strong>produits standards éligibles</strong> (délai légal de 14 jours à compter de la réception — articles L. 221-18, L. 221-21 et D. 221-5 du Code de la consommation).</p>
+    </header>
+
+    <section class="legal-section">
+      <div class="notice-box">
+        <strong>Produits éligibles uniquement :</strong> Ce formulaire concerne exclusivement les produits standards non personnalisés vendus sur la boutique (notamment le <strong>porte-clés NFC</strong> et le <strong>sizing kit acheté seul</strong>).<br><br>
+        <strong>Sets de press-on nails personnalisés :</strong> Conformément à l’<strong>article L. 221-28, 3° du Code de la consommation</strong>, les sets confectionnés selon vos spécifications (forme, longueur, personnalisation et mesures individuelles) sont exclus du droit de rétractation. Si votre set présente un défaut de fabrication, une non-conformité ou un dommage lié au transport, vos garanties légales restent pleinement applicables : écrivez à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a>.
+      </div>
+
+      <form id="wform">
+        <h2 class="cond">Déclaration de rétractation</h2>
+        <p>Ta déclaration est enregistrée immédiatement avec sa date et son heure d’envoi. Aucun motif n’est obligatoire. Après envoi, un accusé de réception automatique te sera adressé par e-mail ; tu pourras ensuite me contacter pour obtenir personnellement les modalités pratiques et l’adresse de retour.</p>
+
+        <label class="wf-field">
+          <span>Numéro de commande *</span>
+          <input name="orderCode" type="text" required maxlength="24" placeholder="Ex. A1B2C3D4" autocomplete="off">
+        </label>
+
+        <label class="wf-field">
+          <span>Produit standard concerné *</span>
+          <select name="productId" id="wprod" required>
+            <option value="">Chargement des produits éligibles…</option>
+          </select>
+        </label>
+
+        <label class="wf-field">
+          <span>Date de réception de la commande *</span>
+          <input name="receivedDate" id="wdate" type="date" required>
+        </label>
+
+        <label class="wf-field">
+          <span>Nom et prénom *</span>
+          <input name="name" type="text" required maxlength="80" autocomplete="name">
+        </label>
+
+        <label class="wf-field">
+          <span>Adresse e-mail *</span>
+          <input name="email" type="email" required maxlength="120" autocomplete="email">
+        </label>
+
+        <label class="wf-field">
+          <span>Précisions éventuelles (facultatif)</span>
+          <textarea name="note" maxlength="500" placeholder="Aucun motif n’est requis pour exercer ton droit de rétractation."></textarea>
+        </label>
+
+        <div class="wf-hp" aria-hidden="true">
+          <label>Site web<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <p class="wf-msg" id="wmsg" role="alert"></p>
+
+        <button class="wf-btn tap" id="wsubmit" type="submit">Confirmer la rétractation</button>
+
+        <p class="wf-note">L’absence d’adresse de retour sur cette page n’empêche ni ne retarde l’enregistrement de ta déclaration. Les modalités pratiques de renvoi te seront communiquées personnellement par e-mail suite à ta demande ou en écrivant à <a href="mailto:clawlypso@gmail.com" style="color:var(--muted);text-decoration:underline">clawlypso@gmail.com</a>.</p>
+      </form>
+
+      <div class="ok-box" id="wdone" hidden>
+        <h2 class="cond">Déclaration enregistrée</h2>
+        <p>Ta déclaration de rétractation a bien été enregistrée et horodatée.</p>
+        <div class="ok-meta">
+          <div><strong>Référence de déclaration :</strong> <span id="wref"></span></div>
+          <div><strong>Date et heure d’enregistrement :</strong> <span id="wtime"></span></div>
+          <div><strong>Produit déclaré :</strong> <span id="wprodname"></span></div>
+        </div>
+        <p id="wmailinfo"></p>
+        <p>Pour recevoir les modalités pratiques et l’adresse à laquelle renvoyer ton article, écris-moi à <a href="mailto:clawlypso@gmail.com" style="color:var(--ivory);text-decoration:underline">clawlypso@gmail.com</a> en rappelant ta référence (ou réponds à l’accusé de réception) : je te communiquerai ces informations personnellement.</p>
+      </div>
+    </section>
+  </article>
+</main>
+
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main<br>
+  <div class="foot-group">
+    <span class="foot-label">Commandes</span>
+    <div class="foot-links-row">
+      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+    </div>
+  </div>
+  <div class="foot-links-row">
+    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var form = document.getElementById("wform");
+  var sel = document.getElementById("wprod");
+  var msg = document.getElementById("wmsg");
+  var btn = document.getElementById("wsubmit");
+  var done = document.getElementById("wdone");
+  var dateEl = document.getElementById("wdate");
+  var today = new Date();
+  dateEl.max = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+
+  fetch("/products.json").then(function(r){ return r.json(); }).then(function(cat){
+    var acc = (cat.items || []).filter(function(it){ return it.k === "acc"; });
+    sel.innerHTML = '<option value="">Sélectionner un produit standard</option>' + acc.map(function(it){
+      return '<option value="' + it.id + '">' + it.n + ' (' + Number(it.p).toFixed(2).replace(".", ",") + ' €)</option>';
+    }).join("");
+  }).catch(function(){
+    sel.innerHTML = '<option value="">Impossible de charger la liste — recharge la page</option>';
+  });
+
+  form.addEventListener("submit", function(e){
+    e.preventDefault();
+    if (btn.disabled) return;
+    msg.textContent = "";
+    btn.disabled = true;
+    btn.textContent = "Enregistrement…";
+    var f = form.elements;
+    var payload = {
+      orderCode: f.orderCode.value.trim(),
+      productId: f.productId.value,
+      receivedDate: f.receivedDate.value,
+      name: f.name.value.trim(),
+      email: f.email.value.trim(),
+      note: f.note.value.trim(),
+      website: f.website.value
+    };
+    fetch("/api/withdrawal", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function(r){
+      return r.json().then(function(j){
+        if (!r.ok) throw new Error(j.error || "Une erreur est survenue.");
+        return j;
+      });
+    }).then(function(j){
+      document.getElementById("wref").textContent = j.ref || "—";
+      document.getElementById("wtime").textContent = j.submittedAtFr || j.submittedAt || "—";
+      document.getElementById("wprodname").textContent = j.productName || "Produit standard";
+      document.getElementById("wmailinfo").textContent = j.emailSent
+        ? "Un accusé de réception automatique vient d’être envoyé à ton adresse e-mail (sans adresse de retour)."
+        : "Ta déclaration est bien sauvegardée. Si tu ne reçois pas l’accusé de réception par e-mail rapidement, écris à clawlypso@gmail.com en rappelant ta référence.";
+      form.hidden = true;
+      done.hidden = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }).catch(function(err){
+      msg.textContent = err.message || "Impossible d’enregistrer la demande. Réessaie.";
+      btn.disabled = false;
+      btn.textContent = "Confirmer la rétractation";
+    });
+  });
+})();
+</script>
+
+</body>
+</html>

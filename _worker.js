@@ -14,6 +14,20 @@ const ADMIN_EMAIL = "clawlypso@gmail.com";
 const MAX_PERM_EMAIL_ATTEMPTS = 3;
 const ID_RE = /^\d{13}-[0-9a-f]{8}$/;
 const WEBHOOK_TOLERANCE_SEC = 300;
+const CURRENT_CGV_VERSION = "2026-12-18";
+const BLOCKED_PREFIXES = [
+  "/explore",
+  "/preview",
+  "/preview-atelier",
+  "/preview-atelier-noir",
+  "/preview-luxury",
+  "/preview-signature",
+];
+function isBlockedPreview(pathname) {
+  let p;
+  try { p = decodeURIComponent(pathname).replace(/\/{2,}/g, "/").toLowerCase(); } catch { return true; }
+  return BLOCKED_PREFIXES.some((prefix) => p === prefix || p.startsWith(prefix + "/"));
+}
 const bad = (m) => { throw { bad: m }; };
 const clean = (s, max) => String(s ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -25,10 +39,14 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    if (isBlockedPreview(url.pathname)) {
+      return new Response("Not found", { status: 404, headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } });
+    }
     try {
       if (url.pathname === "/api/checkout" && req.method === "POST") return await checkout(req, env);
       if (url.pathname === "/api/confirm" && req.method === "POST") return await confirmPay(req, env);
       if (url.pathname === "/api/webhook" && req.method === "POST") return await stripeWebhook(req, env);
+      if (url.pathname === "/api/withdrawal" && req.method === "POST") return await withdrawal(req, env);
       if (url.pathname === "/admin" || url.pathname.startsWith("/admin/")) return await admin(req, env, url);
     } catch (e) {
       if (e && e.bad) return json({ error: e.bad }, 400);
@@ -41,6 +59,14 @@ export default {
 async function catalog(env, req) {
   const r = await env.ASSETS.fetch(new Request(new URL("/products.json", req.url)));
   return r.json();
+}
+
+function isStagingEnv(env) {
+  return String(env?.APP_ENV || "").trim().toLowerCase() === "staging";
+}
+
+function areEmailsDisabled(env) {
+  return isStagingEnv(env) || String(env?.EMAILS_DISABLED || "").trim().toLowerCase() === "true";
 }
 
 function isTestStripeConfig(env) {
@@ -86,6 +112,9 @@ async function checkout(req, env) {
   let b;
   try { b = await req.json(); } catch { bad("Requête invalide."); }
   const cat = await catalog(env, req);
+  if (!b.cgv || b.cgv.accepted !== true || b.cgv.version !== CURRENT_CGV_VERSION) {
+    bad("Tu dois accepter les Conditions Générales de Vente pour passer commande.");
+  }
   if (!Array.isArray(b.items) || !b.items.length || b.items.length > 20) bad("Ta commande est vide.");
 
   // Les prix viennent TOUJOURS du catalogue du serveur, jamais du navigateur.
@@ -131,13 +160,18 @@ async function checkout(req, env) {
   const rev = String(9999999999999 - Date.now()).padStart(13, "0"); // les commandes récentes apparaissent en premier
   const id = rev + "-" + crypto.randomUUID().slice(0, 8);
 
+  const cgvAcceptedAt = new Date().toISOString();
   const form = new URLSearchParams();
   form.set("amount", String(amountCents));
   form.set("currency", "eur");
   form.set("automatic_payment_methods[enabled]", "true");
-  form.set("receipt_email", customer.email);
+  if (!areEmailsDisabled(env)) {
+    form.set("receipt_email", customer.email);
+  }
   form.set("description", "Claw Lypso – commande " + id.slice(-8).toUpperCase());
   form.set("metadata[order_id]", id);
+  form.set("metadata[cgv_version]", CURRENT_CGV_VERSION);
+  form.set("metadata[cgv_accepted_at]", cgvAcceptedAt);
 
   const r = await fetch(STRIPE_PI, {
     method: "POST",
@@ -158,6 +192,7 @@ async function checkout(req, env) {
 
   await env.ORDERS.put("order:" + id, JSON.stringify({
     id, created: new Date().toISOString(), status: "pending", paymentIntentId: pi.id, amountCents, total, sub, ship, customer, items,
+    cgvAccepted: true, cgvVersion: CURRENT_CGV_VERSION, cgvAcceptedAt,
   }));
   return json({ orderId: id, clientSecret: pi.client_secret, publishableKey: env.STRIPE_PUBLISHABLE_KEY, total });
 }
@@ -284,6 +319,9 @@ function buildOrderEmails(env, o) {
   const c = o.customer || {};
   const items = Array.isArray(o.items) ? o.items : [];
   const createdFr = new Date(o.created || Date.now()).toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
+  const cgvFr = o.cgvAcceptedAt ? new Date(o.cgvAcceptedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) : "";
+  const cgvLineHtml = o.cgvVersion ? `<br><b>CGV acceptées :</b> version ${esc(o.cgvVersion)}${cgvFr ? " (le " + esc(cgvFr) + ")" : ""}` : "";
+  const cgvLineText = o.cgvVersion ? `CGV acceptées : version ${o.cgvVersion}${cgvFr ? " (le " + cgvFr + ")" : ""}` : "";
   const delivery = formatDeliveryBlock(o);
   const isTest = typeof env.STRIPE_SECRET_KEY === "string" && env.STRIPE_SECRET_KEY.startsWith("sk_test_");
 
@@ -332,7 +370,7 @@ function buildOrderEmails(env, o) {
       <h1 style="font-size:22px;margin:0 0 12px">Merci pour ta commande chez Clawlypso !</h1>
       <p>Bonjour ${esc(c.name || "")},</p>
       <p>Ton paiement est bien confirmé. Toute l’équipe de <b>Clawlypso</b> te remercie pour ta confiance : tes press-on nails vont être préparés à la main avec le plus grand soin.</p>
-      <p><b>Numéro de commande :</b> #${esc(code)}<br><b>Date :</b> ${esc(createdFr)}</p>
+      <p><b>Numéro de commande :</b> #${esc(code)}<br><b>Date :</b> ${esc(createdFr)}${cgvLineHtml}</p>
       <h3 style="font-size:15px;margin:18px 0 6px">Récapitulatif de ta commande</h3>
       ${itemsHtml}
       ${totalsHtml}
@@ -348,6 +386,7 @@ function buildOrderEmails(env, o) {
       ``,
       `Numéro de commande : #${code}`,
       `Date : ${createdFr}`,
+      ...(cgvLineText ? [cgvLineText] : []),
       ``,
       `Récapitulatif de ta commande :`,
       itemsText,
@@ -369,7 +408,7 @@ function buildOrderEmails(env, o) {
     html: `<!DOCTYPE html><html lang="fr"><body style="font-family:system-ui,-apple-system,sans-serif;color:#111;max-width:620px;margin:0 auto;padding:20px;line-height:1.55">
       <h1 style="font-size:20px;margin:0 0 10px">Nouvelle commande payée #${esc(code)}</h1>
       ${isTest ? `<p style="background:#fff3cd;border:1px solid #ffe69c;padding:8px 10px;font-size:13px"><b>Mode test Stripe :</b> paiement de test (aucun débit réel).</p>` : ""}
-      <p><b>Date :</b> ${esc(createdFr)}<br><b>Montant payé :</b> ${esc(eur(Number(o.total) || 0))}</p>
+      <p><b>Date :</b> ${esc(createdFr)}<br><b>Montant payé :</b> ${esc(eur(Number(o.total) || 0))}${cgvLineHtml}</p>
       <h3 style="font-size:15px;margin:16px 0 6px">Coordonnées de la cliente</h3>
       <p><b>${esc(c.name || "")}</b><br>E-mail : ${esc(c.email || "")}${c.phone ? "<br>Téléphone : " + esc(c.phone) : ""}</p>
       <h3 style="font-size:15px;margin:16px 0 6px">Livraison ou retrait</h3>
@@ -383,6 +422,7 @@ function buildOrderEmails(env, o) {
       isTest ? `[MODE TEST STRIPE - paiement de test]` : "",
       `Date : ${createdFr}`,
       `Montant payé : ${eur(Number(o.total) || 0)}`,
+      ...(cgvLineText ? [cgvLineText] : []),
       ``,
       `Coordonnées de la cliente :`,
       `Nom : ${c.name || ""}`,
@@ -488,6 +528,8 @@ async function sendSingleOrderEmail(env, o, kind, payload) {
   if (o[k.sentAt]) return true;
   if (o[k.failedAt]) return false;
 
+  if (areEmailsDisabled(env)) return false;
+
   const apiKey = typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
   if (!apiKey) return false;
 
@@ -555,6 +597,7 @@ async function sendSingleOrderEmail(env, o, kind, payload) {
 }
 
 async function sendOrderEmails(env, o) {
+  if (areEmailsDisabled(env)) return;
   if (!o || o.status !== "paid" || o.emailPending !== true) return;
   if (isEmailFinished(o, "customer") && isEmailFinished(o, "admin")) return;
   const { customerPayload, adminPayload } = buildOrderEmails(env, o);
@@ -624,6 +667,212 @@ function lines(it) {
   return l;
 }
 
+async function sendWithdrawalEmail(env, idempotencyKey, payload) {
+  if (areEmailsDisabled(env)) {
+    return {
+      ok: false,
+      error: isStagingEnv(env) ? "E-mails désactivés (staging)" : "E-mails désactivés (EMAILS_DISABLED)",
+    };
+  }
+  const apiKey = typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
+  if (!apiKey) return { ok: false, error: "RESEND_API_KEY non configurée" };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const r = await fetch(RESEND_API, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    if (r.ok) {
+      await r.text().catch(() => "");
+      return { ok: true };
+    }
+    const errText = await r.text().catch(() => "");
+    console.error("Resend withdrawal error", r.status, errText);
+    return { ok: false, error: formatResendErr(r.status, errText) };
+  } catch (err) {
+    const msg = err && err.message ? err.message : String(err);
+    console.error("Resend withdrawal fetch error", msg);
+    return { ok: false, error: formatResendErr(0, msg) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function withdrawal(req, env) {
+  if (!env.ORDERS) bad("La boutique n’est pas encore configurée.");
+  let b;
+  try { b = await req.json(); } catch { bad("Requête invalide."); }
+  if (!b || typeof b !== "object") bad("Requête invalide.");
+
+  if (clean(b.website, 100)) {
+    return json({ ok: true, ref: "ENREGISTRE", submittedAtFr: new Date().toLocaleString("fr-FR", { timeZone: "Europe/Paris" }), emailSent: true });
+  }
+
+  const cat = await catalog(env, req);
+  const rawCode = clean(b.orderCode, 24).toUpperCase();
+  const normCode = rawCode.replace(/^#/, "").trim();
+  if (!normCode || !/^[A-Z0-9-]{4,24}$/.test(normCode)) {
+    bad("Indique un numéro de commande valide.");
+  }
+
+  const productId = clean(b.productId, 60);
+  const p = cat.items.find((x) => x.id === productId);
+  if (!p || p.k !== "acc") {
+    bad("Ce produit n’est pas éligible au droit de rétractation en ligne. Les sets personnalisés sont exclus conformément à l’article L. 221-28, 3° du Code de la consommation.");
+  }
+
+  const receivedDate = clean(b.receivedDate, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedDate)) bad("Indique une date de réception valide.");
+  const receivedMs = Date.parse(receivedDate + "T00:00:00Z");
+  if (!Number.isFinite(receivedMs) || receivedMs > Date.now() + 86400000) {
+    bad("Indique une date de réception valide.");
+  }
+
+  const name = clean(b.name, 80);
+  const email = clean(b.email, 120);
+  const note = clean(b.note, 500);
+  if (!name) bad("Indique ton nom et ton prénom.");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) bad("Adresse e-mail invalide.");
+
+  const now = new Date();
+  const submittedAt = now.toISOString();
+  const submittedAtFr = now.toLocaleString("fr-FR", { timeZone: "Europe/Paris" });
+  const daysSinceReceipt = Math.max(0, Math.floor((now.getTime() - receivedMs) / 86400000));
+  const rev = String(9999999999999 - now.getTime()).padStart(13, "0");
+  const id = rev + "-" + crypto.randomUUID().slice(0, 8);
+  const ref = id.slice(-8).toUpperCase();
+
+  let matchedOrderId = null;
+  try {
+    const list = await env.ORDERS.list({ prefix: "order:", limit: 100 });
+    for (const k of list.keys) {
+      const rawOrder = await env.ORDERS.get(k.name);
+      if (!rawOrder) continue;
+      const o = JSON.parse(rawOrder);
+      const oCode = String(o.id || "").slice(-8).toUpperCase();
+      const oMail = String(o.customer?.email || "").trim().toLowerCase();
+      if (oCode === normCode && oMail === email.toLowerCase()) {
+        matchedOrderId = o.id;
+        break;
+      }
+    }
+  } catch (err) {
+    console.error("Withdrawal order lookup error", err);
+  }
+
+  const record = {
+    id,
+    ref,
+    submittedAt,
+    submittedAtFr,
+    status: "received",
+    orderCode: rawCode,
+    matchedOrderId,
+    productId: p.id,
+    productName: p.n,
+    receivedDate,
+    daysSinceReceipt,
+    isLate: daysSinceReceipt > 14,
+    customer: { name, email },
+    note,
+  };
+  await env.ORDERS.put("withdrawal:" + id, JSON.stringify(record));
+
+  const customerPayload = {
+    from: EMAIL_FROM,
+    to: [email],
+    reply_to: ADMIN_EMAIL,
+    subject: `Accusé de réception de ta rétractation Clawlypso #${ref}`,
+    html: `<!DOCTYPE html><html lang="fr"><body style="font-family:system-ui,-apple-system,sans-serif;color:#111;max-width:620px;margin:0 auto;padding:20px;line-height:1.55">
+      <h1 style="font-size:21px;margin:0 0 12px">Accusé de réception de ta déclaration de rétractation</h1>
+      <p>Bonjour ${esc(name)},</p>
+      <p>Ta déclaration de rétractation portant sur un produit standard a bien été enregistrée.</p>
+      <div style="background:#f6f3f3;padding:12px 14px;margin:14px 0;border-left:3px solid #6d0f23">
+        <div><b>Référence de déclaration :</b> #${esc(ref)}</div>
+        <div><b>Date et heure d’enregistrement :</b> ${esc(submittedAtFr)}</div>
+        <div><b>Numéro de commande indiqué :</b> ${esc(rawCode)}</div>
+        <div><b>Produit standard concerné :</b> ${esc(p.n)}</div>
+        <div><b>Date de réception déclarée :</b> ${esc(receivedDate)}</div>
+        ${note ? `<div><b>Précisions :</b> ${esc(note)}</div>` : ""}
+      </div>
+      <p><b>Suite de la procédure :</b> Pour obtenir les modalités pratiques ainsi que l’adresse à laquelle renvoyer ton article, réponds directement à cet e-mail ou écris à <a href="mailto:${ADMIN_EMAIL}">${ADMIN_EMAIL}</a> en rappelant ta référence #${esc(ref)}. Je te communiquerai ces informations personnellement.</p>
+      <p style="margin-top:16px">À très vite,<br><b>Clawlypso</b></p>
+    </body></html>`,
+    text: [
+      `Accusé de réception de ta déclaration de rétractation`,
+      ``,
+      `Bonjour ${name},`,
+      `Ta déclaration de rétractation portant sur un produit standard a bien été enregistrée.`,
+      ``,
+      `Référence de déclaration : #${ref}`,
+      `Date et heure d'enregistrement : ${submittedAtFr}`,
+      `Numéro de commande indiqué : ${rawCode}`,
+      `Produit standard concerné : ${p.n}`,
+      `Date de réception déclarée : ${receivedDate}`,
+      note ? `Précisions : ${note}` : "",
+      ``,
+      `Suite de la procédure :`,
+      `Pour obtenir les modalités pratiques ainsi que l'adresse à laquelle renvoyer ton article, réponds directement à cet e-mail ou écris à ${ADMIN_EMAIL} en rappelant ta référence #${ref}. Je te communiquerai ces informations personnellement.`,
+      ``,
+      `Clawlypso`,
+    ].filter((l) => l !== undefined && l !== null).join("\n"),
+  };
+
+  const matchLine = matchedOrderId
+    ? `Commande retrouvée automatiquement : #${matchedOrderId.slice(-8).toUpperCase()} (${matchedOrderId})`
+    : `Aucune commande retrouvée automatiquement — vérification manuelle requise.`;
+  const adminPayload = {
+    from: EMAIL_FROM,
+    to: [ADMIN_EMAIL],
+    reply_to: email,
+    subject: `Nouvelle demande de rétractation #${ref} – ${name} (${p.n})`,
+    html: `<!DOCTYPE html><html lang="fr"><body style="font-family:system-ui,-apple-system,sans-serif;color:#111;max-width:620px;margin:0 auto;padding:20px;line-height:1.55">
+      <h1 style="font-size:20px;margin:0 0 10px">Nouvelle demande de rétractation #${esc(ref)}</h1>
+      ${record.isLate ? `<p style="background:#fff3cd;border:1px solid #ffe69c;padding:8px 10px;font-size:13px"><b>Attention :</b> la date de réception déclarée dépasse 14 jours (${daysSinceReceipt} jours).</p>` : ""}
+      <p><b>Date et heure d’enregistrement :</b> ${esc(submittedAtFr)}<br><b>Cliente :</b> ${esc(name)} (${esc(email)})</p>
+      <p><b>Numéro de commande indiqué :</b> ${esc(rawCode)}<br><b>Produit :</b> ${esc(p.n)}<br><b>Date de réception déclarée :</b> ${esc(receivedDate)} (${daysSinceReceipt} j)${note ? `<br><b>Précisions :</b> ${esc(note)}` : ""}</p>
+      <p style="background:#f6f3f3;padding:10px 12px;font-size:13px">${esc(matchLine)}</p>
+      <p>Réponds personnellement à la cliente pour lui communiquer les modalités pratiques et l’adresse de retour.</p>
+    </body></html>`,
+    text: [
+      `Nouvelle demande de rétractation #${ref}`,
+      record.isLate ? `[ATTENTION : date de réception déclarée > 14 jours (${daysSinceReceipt} j)]` : "",
+      `Date et heure : ${submittedAtFr}`,
+      `Cliente : ${name} (${email})`,
+      `Commande indiquée : ${rawCode}`,
+      `Produit : ${p.n}`,
+      `Date de réception déclarée : ${receivedDate} (${daysSinceReceipt} j)`,
+      note ? `Précisions : ${note}` : "",
+      matchLine,
+      `Réponds personnellement à la cliente pour lui communiquer les modalités et l'adresse de retour.`,
+    ].filter(Boolean).join("\n"),
+  };
+
+  const cRes = await sendWithdrawalEmail(env, "withdrawal-" + id + "-customer", customerPayload);
+  const aRes = await sendWithdrawalEmail(env, "withdrawal-" + id + "-admin", adminPayload);
+  if (cRes.ok) record.customerEmailSentAt = new Date().toISOString();
+  else record.customerEmailError = cRes.error;
+  if (aRes.ok) record.adminEmailSentAt = new Date().toISOString();
+  else record.adminEmailError = aRes.error;
+  await env.ORDERS.put("withdrawal:" + id, JSON.stringify(record));
+
+  return json({
+    ok: true,
+    ref,
+    submittedAt,
+    submittedAtFr,
+    productName: p.n,
+    emailSent: Boolean(cRes.ok),
+  });
+}
+
 async function admin(req, env, url) {
   if (!authed(req, env)) return new Response("Mot de passe requis", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Claw Lypso", charset="UTF-8"' } });
   if (!env.ORDERS) return new Response("Espace KV « ORDERS » non relié.", { status: 500 });
@@ -634,6 +883,16 @@ async function admin(req, env, url) {
     if (ID_RE.test(id || "")) {
       const raw = await env.ORDERS.get("order:" + id);
       if (raw) { const o = JSON.parse(raw); if (o.status === "paid") { o.status = "shipped"; await env.ORDERS.put("order:" + id, JSON.stringify(o)); } }
+    }
+    return new Response(null, { status: 303, headers: { Location: "/admin" } });
+  }
+
+  if (req.method === "POST" && url.pathname === "/admin/withdrawal/close") {
+    if (req.headers.get("origin") !== url.origin) return new Response("Refusé", { status: 403 });
+    const id = (await req.formData()).get("id");
+    if (ID_RE.test(id || "")) {
+      const raw = await env.ORDERS.get("withdrawal:" + id);
+      if (raw) { const w = JSON.parse(raw); w.status = "closed"; w.closedAt = new Date().toISOString(); await env.ORDERS.put("withdrawal:" + id, JSON.stringify(w)); }
     }
     return new Response(null, { status: 303, headers: { Location: "/admin" } });
   }
@@ -657,14 +916,34 @@ async function admin(req, env, url) {
   const label = { paid: "PAYÉE – à préparer", shipped: "Expédiée", pending: "Paiement non terminé" };
   const cards = orders.map((o) => `<section class="o ${o.status}">
 <h2>#${esc(o.id.slice(-8).toUpperCase())} · ${esc(label[o.status] || o.status)}</h2>
-<p class="d">${esc(new Date(o.created).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }))} · total ${eur(o.total)} (dont livraison ${eur(o.ship)})</p>
+<p class="d">${esc(new Date(o.created).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }))} · total ${eur(o.total)} (dont livraison ${eur(o.ship)})${o.cgvVersion ? ` · CGV v${esc(o.cgvVersion)} acceptées${o.cgvAcceptedAt ? " le " + esc(new Date(o.cgvAcceptedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })) : ""}` : ""}</p>
 ${adminEmailNotice(o)}
 <p><b>${esc(o.customer.name)}</b><br>${esc(o.customer.address)}<br>${esc(o.customer.zip)} ${esc(o.customer.city)}, ${esc(o.customer.country)}<br>${esc(o.customer.email)}${o.customer.phone ? " · " + esc(o.customer.phone) : ""}</p>
 ${o.items.map((it) => `<div class="it"><b>${esc(it.n)}</b> – ${eur(it.p)}<br>${lines(it).map(esc).join("<br>")}</div>`).join("")}
 ${o.status === "paid" ? `<form method="post" action="/admin/ship"><input type="hidden" name="id" value="${esc(o.id)}"><button>Marquer comme expédiée</button></form>` : ""}
 </section>`).join("") || "<p>Aucune commande pour l’instant.</p>";
 
-  return new Response(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Commandes – Claw Lypso</title>
-<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}.o{border:1px solid #ddd;padding:14px;margin:14px 0}.o.paid{border:2px solid #6d0f23}.o.shipped{opacity:.6}.o.pending{background:#faf5f5}h2{font-size:16px;margin:0}.d{color:#666;font-size:14px}.it{background:#f6f3f3;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}.em{padding:8px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.em-err{background:#fdecea;border-left:3px solid #9e1b32;color:#6d0f23}.em-warn{background:#fff8e1;border-left:3px solid #b26a00;color:#6d4100}button{padding:10px 14px;background:#000;color:#fff;border:0;cursor:pointer}</style></head>
-<body><h1>Commandes (les 25 dernières)</h1>${cards}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+  const wList = await env.ORDERS.list({ prefix: "withdrawal:", limit: 25 });
+  const withdrawals = [];
+  for (const k of wList.keys) {
+    const raw = await env.ORDERS.get(k.name);
+    if (raw) withdrawals.push(JSON.parse(raw));
+  }
+  const wCards = withdrawals.map((w) => `<section class="o ${w.status === "closed" ? "shipped" : "paid"}">
+<h2>Rétractation #${esc(w.ref || String(w.id).slice(-8).toUpperCase())} · ${w.status === "closed" ? "Traitée" : "À traiter"}</h2>
+<p class="d">${esc(w.submittedAtFr || w.submittedAt)} · Commande indiquée : ${esc(w.orderCode)} · ${w.matchedOrderId ? "Correspondance : #" + esc(w.matchedOrderId.slice(-8).toUpperCase()) : "Non retrouvée (vérification manuelle)"}</p>
+${w.isLate ? `<p class="em em-warn"><b>Date de réception déclarée &gt; 14 jours</b> (${Number(w.daysSinceReceipt) || 0} jours).</p>` : ""}
+${w.customerEmailError ? `<p class="em em-err"><b>Accusé cliente non envoyé :</b> ${esc(w.customerEmailError)}</p>` : ""}
+<p><b>${esc(w.customer.name)}</b> · ${esc(w.customer.email)}<br>Produit : ${esc(w.productName)} · Reçu le : ${esc(w.receivedDate)}${w.note ? `<br>Précisions : ${esc(w.note)}` : ""}</p>
+${w.status !== "closed" ? `<form method="post" action="/admin/withdrawal/close"><input type="hidden" name="id" value="${esc(w.id)}"><button>Marquer comme traitée</button></form>` : ""}
+</section>`).join("") || "<p>Aucune demande de rétractation pour l’instant.</p>";
+
+  const staging = isStagingEnv(env);
+  const stagingBanner = staging
+    ? `<div class="stg"><b>ENVIRONNEMENT DE STAGING (white-shape-c6a8-staging)</b> — Données de test isolées. Envoi d’e-mails désactivé (aucun e-mail réel ne partira, même si RESEND_API_KEY est définie).</div>`
+    : "";
+
+  return new Response(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${staging ? "[STAGING] " : ""}Commandes – Claw Lypso</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}.stg{background:#fff8e1;border:2px solid #b26a00;color:#6d4100;padding:12px 14px;margin:0 0 20px;font-size:14px}.o{border:1px solid #ddd;padding:14px;margin:14px 0}.o.paid{border:2px solid #6d0f23}.o.shipped{opacity:.6}.o.pending{background:#faf5f5}h2{font-size:16px;margin:0}.d{color:#666;font-size:14px}.it{background:#f6f3f3;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}.em{padding:8px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.em-err{background:#fdecea;border-left:3px solid #9e1b32;color:#6d0f23}.em-warn{background:#fff8e1;border-left:3px solid #b26a00;color:#6d4100}button{padding:10px 14px;background:#000;color:#fff;border:0;cursor:pointer}hr{border:0;border-top:1px solid #ddd;margin:32px 0 24px}</style></head>
+<body>${stagingBanner}<h1>Commandes (les 25 dernières)</h1>${cards}<hr><h1>Demandes de rétractation (les 25 dernières)</h1>${wCards}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 }
