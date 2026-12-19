@@ -1352,3 +1352,6 @@ ${w.status !== "closed" ? `<form method="post" action="/admin/withdrawal/close">
 <style>body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}.stg{background:#fff8e1;border:2px solid #b26a00;color:#6d4100;padding:12px 14px;margin:0 0 20px;font-size:14px}.o{border:1px solid #ddd;padding:14px;margin:14px 0}.o.paid{border:2px solid #6d0f23}.o.refunded{border:2px solid #9e1b32;background:#fdf6f7}.o.shipped{opacity:.6}.o.pending{background:#faf5f5}h2{font-size:16px;margin:0}.d{color:#666;font-size:14px}.it{background:#f6f3f3;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}.em{padding:8px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.em-err{background:#fdecea;border-left:3px solid #9e1b32;color:#6d0f23}.em-warn{background:#fff8e1;border-left:3px solid #b26a00;color:#6d4100}button{padding:10px 14px;background:#000;color:#fff;border:0;cursor:pointer}hr{border:0;border-top:1px solid #ddd;margin:32px 0 24px}</style></head>
 <body>${stagingBanner}${errBanner}<h1>Commandes (les 25 dernières)</h1>${cards}<hr><h1>Demandes de rétractation (les 25 dernières)</h1>${wCards}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 }
+
+
+
