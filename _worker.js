@@ -8,6 +8,7 @@
    - RESEND_API_KEY (secret) : clé API Resend pour les e-mails de commande */
 
 const STRIPE_PI = "https://api.stripe.com/v1/payment_intents";
+const STRIPE_CHARGES = "https://api.stripe.com/v1/charges";
 const RESEND_API = "https://api.resend.com/emails";
 const EMAIL_FROM = "Clawlypso <commandes@clawlypso.fr>";
 const ADMIN_EMAIL = "clawlypso@gmail.com";
@@ -20,6 +21,7 @@ const BLOCKED_PREFIXES = [
   "/preview",
   "/preview-atelier",
   "/preview-atelier-noir",
+  "/preview-editorial",
   "/preview-luxury",
   "/preview-signature",
 ];
@@ -121,11 +123,17 @@ async function checkout(req, env) {
   const items = [];
   let sub = 0;
   for (const it of b.items) {
+    if (!it || typeof it !== "object") bad("Produit invalide.");
     const p = cat.items.find((x) => x.id === it.id);
     if (!p || !p.p) bad("Produit introuvable.");
     const line = { id: p.id, n: p.n, p: p.p, k: p.k };
     if (p.k === "set") {
       if (!cat.shapes.includes(it.shape) || !cat.lengths.includes(it.len)) bad("Forme ou longueur invalide.");
+      const allowedLengths =
+        cat.shapeLengths && Array.isArray(cat.shapeLengths[it.shape])
+          ? cat.shapeLengths[it.shape]
+          : cat.lengths;
+      if (!allowedLengths.includes(it.len)) bad("Longueur invalide pour cette forme.");
       line.shape = it.shape;
       line.len = it.len;
       line.req = clean(it.req, 300);
@@ -157,10 +165,152 @@ async function checkout(req, env) {
   const amountCents = Math.round(total * 100);
   if (amountCents <= 0) bad("Montant invalide.");
 
+  const cgvAcceptedAt = new Date().toISOString();
+  const stripeHeaders = {
+    Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim(),
+    "Content-Type": "application/x-www-form-urlencoded",
+  };
+
+  // Réutilisation sécurisée d'une commande pending existante (empêche les PaymentIntents orphelins après #pback)
+  const existingOrderId = typeof b.existingOrderId === "string" ? b.existingOrderId.trim() : "";
+  const existingCheckoutToken = typeof b.existingCheckoutToken === "string" ? b.existingCheckoutToken.trim() : "";
+  if (ID_RE.test(existingOrderId) && existingCheckoutToken.length >= 32) {
+    const rawExisting = await env.ORDERS.get("order:" + existingOrderId);
+    if (rawExisting) {
+      let existing = null;
+      try { existing = JSON.parse(rawExisting); } catch { existing = null; }
+      const tokenMatches =
+        existing &&
+        typeof existing.checkoutToken === "string" &&
+        existing.checkoutToken.length >= 32 &&
+        timingSafeHexEqual(existing.checkoutToken, existingCheckoutToken);
+      if (tokenMatches && existing.status === "pending" && existing.paymentIntentId && String(existing.paymentIntentId).startsWith("pi_")) {
+        const piGet = await fetch(STRIPE_PI + "/" + encodeURIComponent(existing.paymentIntentId), {
+          headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim() },
+        });
+        if (piGet.ok) {
+          const livePi = await piGet.json();
+          if (
+            livePi &&
+            livePi.id === existing.paymentIntentId &&
+            livePi.livemode !== true &&
+            String(livePi.currency || "").toLowerCase() === "eur" &&
+            livePi.metadata &&
+            livePi.metadata.order_id === existing.id
+          ) {
+            if (livePi.status === "succeeded" || livePi.status === "processing") {
+              if (livePi.status === "succeeded" && validPaymentIntentForOrder(livePi, existing)) {
+                await markOrderPaid(env, existing);
+              }
+              return json({ error: "Ta commande précédente est déjà payée ou en cours de traitement. Actualise la page pour éviter un double paiement." }, 409);
+            }
+            if (livePi.status === "requires_payment_method") {
+              const upd = new URLSearchParams();
+              upd.set("amount", String(amountCents));
+              if (!areEmailsDisabled(env)) upd.set("receipt_email", customer.email);
+              upd.set("metadata[cgv_version]", CURRENT_CGV_VERSION);
+              upd.set("metadata[cgv_accepted_at]", cgvAcceptedAt);
+              const piUpd = await fetch(STRIPE_PI + "/" + encodeURIComponent(existing.paymentIntentId), {
+                method: "POST",
+                headers: stripeHeaders,
+                body: upd.toString(),
+              });
+              if (!piUpd.ok) {
+                const errText = await piUpd.text().catch(() => "");
+                console.error("Stripe PaymentIntent update error", piUpd.status, errText);
+                return json({ error: "Impossible de mettre à jour le paiement en cours. Réessaie dans un instant." }, 409);
+              }
+              const updatedPi = await piUpd.json();
+              if (!updatedPi.id || !updatedPi.client_secret || Number(updatedPi.amount) !== amountCents) {
+                return json({ error: "Impossible de mettre à jour le paiement en cours. Réessaie dans un instant." }, 409);
+              }
+              await env.ORDERS.put("order:" + existing.id, JSON.stringify({
+                ...existing,
+                updatedAt: cgvAcceptedAt,
+                amountCents,
+                total,
+                sub,
+                ship,
+                customer,
+                items,
+                cgvAccepted: true,
+                cgvVersion: CURRENT_CGV_VERSION,
+                cgvAcceptedAt,
+              }));
+              if (!(await env.ORDERS.get("pi:" + existing.paymentIntentId))) {
+                await env.ORDERS.put("pi:" + existing.paymentIntentId, existing.id);
+              }
+              return json({
+                orderId: existing.id,
+                clientSecret: updatedPi.client_secret,
+                publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+                total,
+                checkoutToken: existing.checkoutToken,
+                reused: true,
+              });
+            }
+            if (livePi.status === "requires_confirmation" || livePi.status === "requires_action") {
+              if (existing.amountCents === amountCents && existing.customer && existing.customer.email === customer.email && livePi.client_secret) {
+                await env.ORDERS.put("order:" + existing.id, JSON.stringify({
+                  ...existing,
+                  updatedAt: cgvAcceptedAt,
+                  customer,
+                  items,
+                  cgvAccepted: true,
+                  cgvVersion: CURRENT_CGV_VERSION,
+                  cgvAcceptedAt,
+                }));
+                if (!(await env.ORDERS.get("pi:" + existing.paymentIntentId))) {
+                  await env.ORDERS.put("pi:" + existing.paymentIntentId, existing.id);
+                }
+                return json({
+                  orderId: existing.id,
+                  clientSecret: livePi.client_secret,
+                  publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+                  total,
+                  checkoutToken: existing.checkoutToken,
+                  reused: true,
+                });
+              }
+              const piCancel = await fetch(STRIPE_PI + "/" + encodeURIComponent(existing.paymentIntentId) + "/cancel", {
+                method: "POST",
+                headers: stripeHeaders,
+              });
+              if (!piCancel.ok) {
+                return json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." }, 409);
+              }
+              const canceledPi = await piCancel.json();
+              if (!canceledPi || canceledPi.status !== "canceled") {
+                return json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." }, 409);
+              }
+              await env.ORDERS.put("order:" + existing.id, JSON.stringify({
+                ...existing,
+                status: "canceled",
+                canceledAt: cgvAcceptedAt,
+                canceledReason: "replaced",
+              }));
+            } else if (livePi.status === "canceled") {
+              await env.ORDERS.put("order:" + existing.id, JSON.stringify({
+                ...existing,
+                status: "canceled",
+                canceledAt: cgvAcceptedAt,
+                canceledReason: "replaced",
+              }));
+            } else {
+              return json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." }, 409);
+            }
+          }
+        } else if (piGet.status !== 404) {
+          return json({ error: "Le paiement est indisponible pour le moment." }, 502);
+        }
+      }
+    }
+  }
+
   const rev = String(9999999999999 - Date.now()).padStart(13, "0"); // les commandes récentes apparaissent en premier
   const id = rev + "-" + crypto.randomUUID().slice(0, 8);
+  const checkoutToken = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, "");
 
-  const cgvAcceptedAt = new Date().toISOString();
   const form = new URLSearchParams();
   form.set("amount", String(amountCents));
   form.set("currency", "eur");
@@ -176,8 +326,7 @@ async function checkout(req, env) {
   const r = await fetch(STRIPE_PI, {
     method: "POST",
     headers: {
-      Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim(),
-      "Content-Type": "application/x-www-form-urlencoded",
+      ...stripeHeaders,
       "Idempotency-Key": "checkout-" + id,
     },
     body: form.toString(),
@@ -191,10 +340,11 @@ async function checkout(req, env) {
   if (!pi.id || !pi.client_secret) return json({ error: "Le paiement est indisponible pour le moment." }, 502);
 
   await env.ORDERS.put("order:" + id, JSON.stringify({
-    id, created: new Date().toISOString(), status: "pending", paymentIntentId: pi.id, amountCents, total, sub, ship, customer, items,
+    id, created: new Date().toISOString(), status: "pending", paymentIntentId: pi.id, checkoutToken, amountCents, total, sub, ship, customer, items,
     cgvAccepted: true, cgvVersion: CURRENT_CGV_VERSION, cgvAcceptedAt,
   }));
-  return json({ orderId: id, clientSecret: pi.client_secret, publishableKey: env.STRIPE_PUBLISHABLE_KEY, total });
+  await env.ORDERS.put("pi:" + pi.id, id);
+  return json({ orderId: id, clientSecret: pi.client_secret, publishableKey: env.STRIPE_PUBLISHABLE_KEY, total, checkoutToken });
 }
 
 async function confirmPay(req, env) {
@@ -210,7 +360,7 @@ async function confirmPay(req, env) {
   } else if (o.status === "paid" && o.emailPending === true) {
     await sendOrderEmails(env, o);
   }
-  return json({ paid: o.status !== "pending" });
+  return json({ paid: o.status === "paid" || o.status === "shipped", canceled: o.status === "canceled" });
 }
 
 function timingSafeHexEqual(a, b) {
@@ -250,6 +400,162 @@ async function verifyStripeSignature(payload, sigHeader, secret) {
   return v1Sigs.some((sig) => timingSafeHexEqual(sig, expectedHex));
 }
 
+function expectedOrderCents(o) {
+  return Number(o.amountCents) > 0 ? Number(o.amountCents) : Math.round(Number(o.total) * 100);
+}
+
+async function ensurePiIndex(env, piId, orderId) {
+  if (!piId || !String(piId).startsWith("pi_") || !ID_RE.test(orderId || "")) return;
+  const existing = await env.ORDERS.get("pi:" + piId);
+  if (existing !== orderId) {
+    await env.ORDERS.put("pi:" + piId, orderId);
+  }
+}
+
+async function findOrderByPaymentIntent(env, piId, fallbackOrderId = "") {
+  if (!piId || !String(piId).startsWith("pi_")) return null;
+  const indexedId = await env.ORDERS.get("pi:" + piId);
+  if (indexedId && ID_RE.test(indexedId)) {
+    const raw = await env.ORDERS.get("order:" + indexedId);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o.paymentIntentId === piId) return o;
+    }
+  }
+  if (fallbackOrderId && ID_RE.test(fallbackOrderId)) {
+    const raw = await env.ORDERS.get("order:" + fallbackOrderId);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o.paymentIntentId === piId) {
+        await ensurePiIndex(env, piId, o.id);
+        return o;
+      }
+    }
+  }
+  if (typeof env.STRIPE_SECRET_KEY === "string" && env.STRIPE_SECRET_KEY.startsWith("sk_test_")) {
+    try {
+      const r = await fetch(STRIPE_PI + "/" + encodeURIComponent(piId), {
+        headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim() },
+      });
+      if (r.ok) {
+        const pi = await r.json();
+        const metaOrderId = pi && pi.metadata && pi.metadata.order_id;
+        if (pi && pi.livemode !== true && ID_RE.test(metaOrderId || "")) {
+          const raw = await env.ORDERS.get("order:" + metaOrderId);
+          if (raw) {
+            const o = JSON.parse(raw);
+            if (o.paymentIntentId === piId) {
+              await ensurePiIndex(env, piId, o.id);
+              return o;
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error("Stripe PI fallback lookup error", piId, err && err.message ? err.message : String(err));
+    }
+  }
+  return null;
+}
+
+async function applyChargeRefundToOrder(env, o, charge, refundEventObj = null) {
+  if (!charge || charge.livemode === true) return false;
+  if (String(charge.currency || "").toLowerCase() !== "eur") return false;
+  const chargePi = typeof charge.payment_intent === "string" ? charge.payment_intent : "";
+  if (!chargePi || chargePi !== o.paymentIntentId) return false;
+
+  const rawLatest = await env.ORDERS.get("order:" + o.id);
+  const latest = rawLatest ? JSON.parse(rawLatest) : o;
+  if (latest.paymentIntentId !== chargePi) return false;
+  const prevJson = JSON.stringify(latest);
+
+  const prevAmountRefunded = Math.max(0, Number(latest.refundedAmountCents) || 0);
+  const prevRefundStatus = latest.refundStatus || "none";
+  const amountRefunded = Math.max(0, Math.round(Number(charge.amount_refunded) || 0));
+  const expectedCents = expectedOrderCents(latest);
+
+  let refundStatus = "none";
+  if (amountRefunded > 0) {
+    refundStatus = amountRefunded >= expectedCents ? "full" : "partial";
+  }
+
+  const nowIso = new Date().toISOString();
+  const refundsMap = latest.refunds && typeof latest.refunds === "object" && !Array.isArray(latest.refunds)
+    ? { ...latest.refunds }
+    : {};
+
+  const upsertRefund = (rf) => {
+    if (!rf || typeof rf.id !== "string" || !rf.id.startsWith("re_")) return;
+    const prev = refundsMap[rf.id];
+    const nextAmount = Math.max(0, Math.round(Number(rf.amount) || 0));
+    const nextStatus = clean(rf.status || "", 30);
+    if (!prev || prev.amount !== nextAmount || prev.status !== nextStatus) {
+      refundsMap[rf.id] = { amount: nextAmount, status: nextStatus, updatedAt: nowIso };
+    }
+  };
+
+  if (charge.refunds && Array.isArray(charge.refunds.data)) {
+    for (const rf of charge.refunds.data) upsertRefund(rf);
+  }
+  if (refundEventObj) upsertRefund(refundEventObj);
+
+  latest.refundStatus = refundStatus;
+  latest.refundedAmountCents = amountRefunded;
+  if (Object.keys(refundsMap).length) {
+    latest.refunds = refundsMap;
+  }
+  if (refundStatus !== "none" && (amountRefunded !== prevAmountRefunded || refundStatus !== prevRefundStatus || !latest.refundedAt)) {
+    latest.refundedAt = nowIso;
+  }
+
+  if (refundEventObj && refundEventObj.status) {
+    const st = clean(refundEventObj.status, 30);
+    latest.refundLastStatus = st;
+    if (st === "failed" || st === "canceled") {
+      latest.refundLastError = clean(refundEventObj.failure_reason || "", 140);
+    } else if (st === "succeeded") {
+      delete latest.refundLastError;
+    }
+  } else if (charge.refunds && Array.isArray(charge.refunds.data) && charge.refunds.data.length) {
+    const sorted = [...charge.refunds.data].sort((a, b) => (Number(b.created) || 0) - (Number(a.created) || 0));
+    const newest = sorted[0];
+    if (newest && newest.status) {
+      const st = clean(newest.status, 30);
+      latest.refundLastStatus = st;
+      if (st === "failed" || st === "canceled") {
+        latest.refundLastError = clean(newest.failure_reason || "", 140);
+      } else if (st === "succeeded") {
+        delete latest.refundLastError;
+      }
+    }
+  } else if (amountRefunded > 0 && !latest.refundLastStatus) {
+    latest.refundLastStatus = "succeeded";
+  }
+
+  if (JSON.stringify(latest) !== prevJson) {
+    await env.ORDERS.put("order:" + latest.id, JSON.stringify(latest));
+  }
+  await ensurePiIndex(env, chargePi, latest.id);
+  return true;
+}
+
+async function handlePaymentIntentCanceled(env, pi) {
+  if (!pi || pi.livemode === true) return;
+  if (String(pi.currency || "").toLowerCase() !== "eur") return;
+  const fallbackOrderId = pi.metadata && pi.metadata.order_id;
+  const o = await findOrderByPaymentIntent(env, pi.id, fallbackOrderId);
+  if (!o) return;
+
+  const rawLatest = await env.ORDERS.get("order:" + o.id);
+  const latest = rawLatest ? JSON.parse(rawLatest) : o;
+  if (latest.status === "pending" && latest.paymentIntentId === pi.id) {
+    latest.status = "canceled";
+    latest.canceledAt = new Date().toISOString();
+    latest.canceledReason = "stripe_canceled";
+    await env.ORDERS.put("order:" + latest.id, JSON.stringify(latest));
+  }
+}
+
 async function stripeWebhook(req, env) {
   if (!env.ORDERS || !env.STRIPE_WEBHOOK_SECRET) {
     return json({ error: "Webhook non configuré." }, 500);
@@ -272,10 +578,73 @@ async function stripeWebhook(req, env) {
       const rawOrder = await env.ORDERS.get("order:" + orderId);
       if (rawOrder) {
         const o = JSON.parse(rawOrder);
-        if (o.status === "pending" && validPaymentIntentForOrder(pi, o)) {
-          await markOrderPaid(env, o);
-        } else if (o.status === "paid" && o.emailPending === true && validPaymentIntentForOrder(pi, o)) {
-          await sendOrderEmails(env, o);
+        if (validPaymentIntentForOrder(pi, o)) {
+          await ensurePiIndex(env, pi.id, o.id);
+          if (o.status === "pending") {
+            await markOrderPaid(env, o);
+          } else if (o.status === "paid" && o.emailPending === true) {
+            await sendOrderEmails(env, o);
+          }
+        }
+      }
+    }
+  } else if (event && event.type === "payment_intent.canceled") {
+    const pi = event.data && event.data.object;
+    if (pi && pi.livemode === true) {
+      return json({ error: "Mode test uniquement." }, 400);
+    }
+    await handlePaymentIntentCanceled(env, pi);
+  } else if (event && event.type === "charge.refunded") {
+    const charge = event.data && event.data.object;
+    if (charge && charge.livemode === true) {
+      return json({ error: "Mode test uniquement." }, 400);
+    }
+    const piId = charge && typeof charge.payment_intent === "string" ? charge.payment_intent : "";
+    if (piId) {
+      const o = await findOrderByPaymentIntent(env, piId);
+      if (o) {
+        await applyChargeRefundToOrder(env, o, charge);
+      } else {
+        console.warn("Webhook charge.refunded: order not found for", piId);
+      }
+    }
+  } else if (event && event.type === "refund.updated") {
+    const refund = event.data && event.data.object;
+    if (refund && refund.livemode === true) {
+      return json({ error: "Mode test uniquement." }, 400);
+    }
+    if (refund && (!refund.currency || String(refund.currency).toLowerCase() === "eur")) {
+      const chargeId = typeof refund.charge === "string" ? refund.charge : (refund.charge && refund.charge.id) || "";
+      if (chargeId && chargeId.startsWith("ch_")) {
+        if (!env.STRIPE_SECRET_KEY || !env.STRIPE_SECRET_KEY.startsWith("sk_test_")) {
+          return json({ error: "Stripe test non configuré." }, 500);
+        }
+        let chRes;
+        try {
+          chRes = await fetch(STRIPE_CHARGES + "/" + encodeURIComponent(chargeId), {
+            headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim() },
+          });
+        } catch (err) {
+          console.error("Stripe charge fetch error", chargeId, err && err.message ? err.message : String(err));
+          return json({ error: "Stripe indisponible." }, 502);
+        }
+        if (chRes.ok) {
+          const charge = await chRes.json();
+          if (charge && charge.livemode === true) {
+            return json({ error: "Mode test uniquement." }, 400);
+          }
+          const piId = (charge && typeof charge.payment_intent === "string" && charge.payment_intent) || (typeof refund.payment_intent === "string" ? refund.payment_intent : "");
+          if (piId) {
+            const o = await findOrderByPaymentIntent(env, piId);
+            if (o) {
+              await applyChargeRefundToOrder(env, o, charge, refund);
+            } else {
+              console.warn("Webhook refund.updated: order not found for", piId);
+            }
+          }
+        } else if (chRes.status !== 404) {
+          console.error("Stripe charge fetch HTTP error", chargeId, chRes.status);
+          return json({ error: "Stripe indisponible." }, 502);
         }
       }
     }
@@ -873,6 +1242,30 @@ async function withdrawal(req, env) {
   });
 }
 
+function orderStatusLabel(o) {
+  const label = { paid: "PAYÉE – à préparer", shipped: "Expédiée", pending: "Paiement non terminé", canceled: "Annulée (remplacée)" };
+  if (o.status === "canceled" && o.canceledReason === "stripe_canceled") return "Annulée (Stripe)";
+  return label[o.status] || o.status;
+}
+
+function adminRefundNotice(o) {
+  const out = [];
+  const refundedCents = Math.max(0, Number(o.refundedAmountCents) || 0);
+  const expectedCents = expectedOrderCents(o);
+  const refundedDateFr = o.refundedAt ? new Date(o.refundedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }) : "";
+  if (o.refundStatus === "full") {
+    out.push(`<p class="em em-err"><b>REMBOURSÉE (${esc(eur(refundedCents / 100))})</b>${refundedDateFr ? " le " + esc(refundedDateFr) : ""} — Ne pas expédier cette commande.</p>`);
+  } else if (o.refundStatus === "partial") {
+    out.push(`<p class="em em-warn"><b>Remboursement partiel (${esc(eur(refundedCents / 100))} sur ${esc(eur(expectedCents / 100))})</b>${refundedDateFr ? " le " + esc(refundedDateFr) : ""}${o.status === "paid" ? " — Vérifier avant expédition." : ""}</p>`);
+  }
+  if (o.refundLastStatus === "pending") {
+    out.push(`<p class="em em-warn"><b>Remboursement en attente de confirmation Stripe.</b></p>`);
+  } else if (o.refundLastStatus === "failed" || o.refundLastStatus === "canceled") {
+    out.push(`<p class="em em-err"><b>Dernier remboursement ${o.refundLastStatus === "failed" ? "échoué" : "annulé"}</b>${o.refundLastError ? " (" + esc(o.refundLastError) + ")" : ""}.</p>`);
+  }
+  return out.join("");
+}
+
 async function admin(req, env, url) {
   if (!authed(req, env)) return new Response("Mot de passe requis", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Claw Lypso", charset="UTF-8"' } });
   if (!env.ORDERS) return new Response("Espace KV « ORDERS » non relié.", { status: 500 });
@@ -882,7 +1275,16 @@ async function admin(req, env, url) {
     const id = (await req.formData()).get("id");
     if (ID_RE.test(id || "")) {
       const raw = await env.ORDERS.get("order:" + id);
-      if (raw) { const o = JSON.parse(raw); if (o.status === "paid") { o.status = "shipped"; await env.ORDERS.put("order:" + id, JSON.stringify(o)); } }
+      if (raw) {
+        const o = JSON.parse(raw);
+        if (o.refundStatus === "full") {
+          return new Response(null, { status: 303, headers: { Location: "/admin?err=refunded" } });
+        }
+        if (o.status === "paid") {
+          o.status = "shipped";
+          await env.ORDERS.put("order:" + id, JSON.stringify(o));
+        }
+      }
     }
     return new Response(null, { status: 303, headers: { Location: "/admin" } });
   }
@@ -913,14 +1315,17 @@ async function admin(req, env, url) {
     }
     orders.push(o);
   }
-  const label = { paid: "PAYÉE – à préparer", shipped: "Expédiée", pending: "Paiement non terminé" };
-  const cards = orders.map((o) => `<section class="o ${o.status}">
-<h2>#${esc(o.id.slice(-8).toUpperCase())} · ${esc(label[o.status] || o.status)}</h2>
+  const errBanner = url.searchParams.get("err") === "refunded"
+    ? `<p class="em em-err"><b>Action refusée :</b> cette commande est intégralement remboursée et ne peut pas être marquée comme expédiée.</p>`
+    : "";
+  const cards = orders.map((o) => `<section class="o ${esc(o.status)}${o.refundStatus === "full" ? " refunded" : ""}">
+<h2>#${esc(o.id.slice(-8).toUpperCase())} · ${esc(orderStatusLabel(o))}${o.refundStatus === "full" ? " · REMBOURSÉE" : (o.refundStatus === "partial" ? " · Remboursement partiel" : "")}</h2>
 <p class="d">${esc(new Date(o.created).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }))} · total ${eur(o.total)} (dont livraison ${eur(o.ship)})${o.cgvVersion ? ` · CGV v${esc(o.cgvVersion)} acceptées${o.cgvAcceptedAt ? " le " + esc(new Date(o.cgvAcceptedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })) : ""}` : ""}</p>
+${adminRefundNotice(o)}
 ${adminEmailNotice(o)}
 <p><b>${esc(o.customer.name)}</b><br>${esc(o.customer.address)}<br>${esc(o.customer.zip)} ${esc(o.customer.city)}, ${esc(o.customer.country)}<br>${esc(o.customer.email)}${o.customer.phone ? " · " + esc(o.customer.phone) : ""}</p>
 ${o.items.map((it) => `<div class="it"><b>${esc(it.n)}</b> – ${eur(it.p)}<br>${lines(it).map(esc).join("<br>")}</div>`).join("")}
-${o.status === "paid" ? `<form method="post" action="/admin/ship"><input type="hidden" name="id" value="${esc(o.id)}"><button>Marquer comme expédiée</button></form>` : ""}
+${o.status === "paid" && o.refundStatus !== "full" ? `<form method="post" action="/admin/ship"><input type="hidden" name="id" value="${esc(o.id)}"><button>Marquer comme expédiée</button></form>` : ""}
 </section>`).join("") || "<p>Aucune commande pour l’instant.</p>";
 
   const wList = await env.ORDERS.list({ prefix: "withdrawal:", limit: 25 });
@@ -944,6 +1349,9 @@ ${w.status !== "closed" ? `<form method="post" action="/admin/withdrawal/close">
     : "";
 
   return new Response(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${staging ? "[STAGING] " : ""}Commandes – Claw Lypso</title>
-<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}.stg{background:#fff8e1;border:2px solid #b26a00;color:#6d4100;padding:12px 14px;margin:0 0 20px;font-size:14px}.o{border:1px solid #ddd;padding:14px;margin:14px 0}.o.paid{border:2px solid #6d0f23}.o.shipped{opacity:.6}.o.pending{background:#faf5f5}h2{font-size:16px;margin:0}.d{color:#666;font-size:14px}.it{background:#f6f3f3;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}.em{padding:8px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.em-err{background:#fdecea;border-left:3px solid #9e1b32;color:#6d0f23}.em-warn{background:#fff8e1;border-left:3px solid #b26a00;color:#6d4100}button{padding:10px 14px;background:#000;color:#fff;border:0;cursor:pointer}hr{border:0;border-top:1px solid #ddd;margin:32px 0 24px}</style></head>
-<body>${stagingBanner}<h1>Commandes (les 25 dernières)</h1>${cards}<hr><h1>Demandes de rétractation (les 25 dernières)</h1>${wCards}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}.stg{background:#fff8e1;border:2px solid #b26a00;color:#6d4100;padding:12px 14px;margin:0 0 20px;font-size:14px}.o{border:1px solid #ddd;padding:14px;margin:14px 0}.o.paid{border:2px solid #6d0f23}.o.refunded{border:2px solid #9e1b32;background:#fdf6f7}.o.shipped{opacity:.6}.o.pending{background:#faf5f5}h2{font-size:16px;margin:0}.d{color:#666;font-size:14px}.it{background:#f6f3f3;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}.em{padding:8px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.em-err{background:#fdecea;border-left:3px solid #9e1b32;color:#6d0f23}.em-warn{background:#fff8e1;border-left:3px solid #b26a00;color:#6d4100}button{padding:10px 14px;background:#000;color:#fff;border:0;cursor:pointer}hr{border:0;border-top:1px solid #ddd;margin:32px 0 24px}</style></head>
+<body>${stagingBanner}${errBanner}<h1>Commandes (les 25 dernières)</h1>${cards}<hr><h1>Demandes de rétractation (les 25 dernières)</h1>${wCards}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 }
+
+
+
