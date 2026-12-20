@@ -252,12 +252,6 @@ footer a:hover{color:#fff}
               <td>Persiste dans le navigateur jusqu’à validation ou suppression du panier. Strictement nécessaire au panier.</td>
             </tr>
             <tr>
-              <td><strong><code>cl_edit_cart</code></strong></td>
-              <td><code>sessionStorage</code><br>Clawlypso (<code>preview-editorial/index.html</code>)</td>
-              <td>Mémorise le panier pendant la session active sur la version éditoriale du site.</td>
-              <td>Effacé à la fermeture de l’onglet. Strictement nécessaire au panier.</td>
-            </tr>
-            <tr>
               <td><strong><code>__stripe_mid</code> et <code>__stripe_sid</code></strong></td>
               <td>Cookies tiers/first-party<br>Stripe (<code>js.stripe.com/v3/</code>)</td>
               <td>Chargé <strong>uniquement à l’étape de paiement</strong> dans <code>index.html</code> (pas sur la simple visite). Sert à sécuriser la transaction et prévenir la fraude bancaire.</td>
@@ -272,7 +266,7 @@ footer a:hover{color:#fff}
             <tr>
               <td><strong>Google Fonts</strong></td>
               <td>Requête HTTP externe<br>Google LLC (<code>fonts.googleapis.com</code>, <code>fonts.gstatic.com</code>)</td>
-              <td>Chargé sur l’ensemble des pages pour l’affichage des polices typographiques (<em>Bebas Neue</em>, <em>Barlow Condensed</em>, <em>Jost</em>, <em>Playfair Display</em>).</td>
+              <td>Chargé sur l’ensemble des pages pour l’affichage des polices typographiques (<em>Bebas Neue</em> et <em>Jost</em>).</td>
               <td>Ne dépose pas de cookie publicitaire, mais transmet l’adresse IP et les en-têtes du navigateur vers Google LLC (États-Unis).</td>
             </tr>
           </tbody>
@@ -283,7 +277,7 @@ footer a:hover{color:#fff}
     <!-- 4. Gestion du consentement et points d'attention -->
     <section class="legal-section">
       <h2 class="cond">4. Bannière de consentement et points d’attention</h2>
-      <p>En application de l’article 82 de la loi Informatique et Libertés et des recommandations de la CNIL, les traceurs strictement nécessaires à la fourniture d’un service expressément demandé par la cliente (tels que <code>cl_cart</code> / <code>cl_edit_cart</code> pour le panier) sont exemptés de consentement préalable.</p>
+      <p>En application de l’article 82 de la loi Informatique et Libertés et des recommandations de la CNIL, les traceurs strictement nécessaires à la fourniture d’un service expressément demandé par la cliente (tels que <code>cl_cart</code> pour le panier) sont exemptés de consentement préalable.</p>
       <div class="notice-box">
         <strong>Transparence sur l’absence actuelle de bannière :</strong> Aucun outil publicitaire ou analytique n’étant présent, aucune bannière de gestion de consentement publicitaire n’est actuellement installée. Toutefois, deux points techniques font l’objet d’une attention particulière :
         <ul style="margin:8px 0 0;padding-left:20px">
