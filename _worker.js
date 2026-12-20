@@ -1,8 +1,9 @@
 /* Claw Lypso – serveur de la boutique (Cloudflare Pages, mode avancé).
    Réglages à créer dans Cloudflare :
    - ORDERS : liaison vers un espace KV (stocke les commandes)
-   - STRIPE_SECRET_KEY (secret) : clé secrète de test Stripe (sk_test_...)
-   - STRIPE_PUBLISHABLE_KEY : clé publique de test Stripe (pk_test_...)
+   - STRIPE_SECRET_KEY (secret) : clé secrète Stripe (sk_/rk_ live ou test)
+   - STRIPE_PUBLISHABLE_KEY : clé publique Stripe (pk_live_ ou pk_test_) — DOIT être du même mode que la clé secrète
+   Les modes test/live sont vérifiés strictement : tout mélange est refusé.
    - STRIPE_WEBHOOK_SECRET (secret) : secret de signature du webhook Stripe (whsec_...)
    - ADMIN_PASSWORD (secret) : mot de passe de la page /admin
    - RESEND_API_KEY (secret) : clé API Resend pour les e-mails de commande */
@@ -71,13 +72,31 @@ function areEmailsDisabled(env) {
   return isStagingEnv(env) || String(env?.EMAILS_DISABLED || "").trim().toLowerCase() === "true";
 }
 
-function isTestStripeConfig(env) {
-  return (
-    typeof env.STRIPE_SECRET_KEY === "string" &&
-    env.STRIPE_SECRET_KEY.startsWith("sk_test_") &&
-    typeof env.STRIPE_PUBLISHABLE_KEY === "string" &&
-    env.STRIPE_PUBLISHABLE_KEY.startsWith("pk_test_")
-  );
+function stripeSecretMode(key) {
+  const k = typeof key === "string" ? key.trim() : "";
+  if (k.startsWith("sk_live_") || k.startsWith("rk_live_")) return "live";
+  if (k.startsWith("sk_test_") || k.startsWith("rk_test_")) return "test";
+  return null;
+}
+
+function stripePublishableMode(key) {
+  const k = typeof key === "string" ? key.trim() : "";
+  if (k.startsWith("pk_live_")) return "live";
+  if (k.startsWith("pk_test_")) return "test";
+  return null;
+}
+
+// Renvoie "live" ou "test" uniquement si la clé secrète et la clé publique sont du MÊME mode.
+function getStripeMode(env) {
+  const secretMode = stripeSecretMode(env && env.STRIPE_SECRET_KEY);
+  const pubMode = stripePublishableMode(env && env.STRIPE_PUBLISHABLE_KEY);
+  return secretMode && pubMode && secretMode === pubMode ? secretMode : null;
+}
+
+// Vrai seulement si l'objet Stripe (ou l'event) a le même mode que nos clés (livemode manquant = faux).
+function matchesStripeLivemode(obj, mode) {
+  if (!obj || (mode !== "live" && mode !== "test")) return false;
+  return mode === "live" ? obj.livemode === true : obj.livemode === false;
 }
 
 function validPaymentIntentForOrder(pi, o) {
@@ -94,22 +113,24 @@ function validPaymentIntentForOrder(pi, o) {
 }
 
 async function stripePaid(env, o) {
-  if (!env.STRIPE_SECRET_KEY || !env.STRIPE_SECRET_KEY.startsWith("sk_test_")) return false;
+  const mode = stripeSecretMode(env.STRIPE_SECRET_KEY);
+  if (!mode) return false;
   if (!o.paymentIntentId || !String(o.paymentIntentId).startsWith("pi_")) return false;
   const r = await fetch(STRIPE_PI + "/" + encodeURIComponent(o.paymentIntentId), {
-    headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY },
+    headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim() },
   });
   if (!r.ok) return false;
   const pi = await r.json();
-  return validPaymentIntentForOrder(pi, o);
+  return matchesStripeLivemode(pi, mode) && validPaymentIntentForOrder(pi, o);
 }
 
 async function checkout(req, env) {
   if (!env.ORDERS || !env.STRIPE_SECRET_KEY || !env.STRIPE_PUBLISHABLE_KEY) {
     bad("La boutique n’est pas encore configurée.");
   }
-  if (!isTestStripeConfig(env)) {
-    bad("Seules les clés de test Stripe sont autorisées pour le moment.");
+  const stripeMode = getStripeMode(env);
+  if (!stripeMode) {
+    bad("Configuration Stripe incohérente : la clé secrète et la clé publique doivent être toutes deux en mode test ou toutes deux en mode live.");
   }
   let b;
   try { b = await req.json(); } catch { bad("Requête invalide."); }
@@ -193,7 +214,7 @@ async function checkout(req, env) {
           if (
             livePi &&
             livePi.id === existing.paymentIntentId &&
-            livePi.livemode !== true &&
+            matchesStripeLivemode(livePi, stripeMode) &&
             String(livePi.currency || "").toLowerCase() === "eur" &&
             livePi.metadata &&
             livePi.metadata.order_id === existing.id
@@ -243,7 +264,7 @@ async function checkout(req, env) {
               return json({
                 orderId: existing.id,
                 clientSecret: updatedPi.client_secret,
-                publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+                publishableKey: env.STRIPE_PUBLISHABLE_KEY.trim(),
                 total,
                 checkoutToken: existing.checkoutToken,
                 reused: true,
@@ -266,7 +287,7 @@ async function checkout(req, env) {
                 return json({
                   orderId: existing.id,
                   clientSecret: livePi.client_secret,
-                  publishableKey: env.STRIPE_PUBLISHABLE_KEY,
+                  publishableKey: env.STRIPE_PUBLISHABLE_KEY.trim(),
                   total,
                   checkoutToken: existing.checkoutToken,
                   reused: true,
@@ -344,12 +365,12 @@ async function checkout(req, env) {
     cgvAccepted: true, cgvVersion: CURRENT_CGV_VERSION, cgvAcceptedAt,
   }));
   await env.ORDERS.put("pi:" + pi.id, id);
-  return json({ orderId: id, clientSecret: pi.client_secret, publishableKey: env.STRIPE_PUBLISHABLE_KEY, total, checkoutToken });
+  return json({ orderId: id, clientSecret: pi.client_secret, publishableKey: env.STRIPE_PUBLISHABLE_KEY.trim(), total, checkoutToken });
 }
 
 async function confirmPay(req, env) {
   if (!env.ORDERS || !env.STRIPE_SECRET_KEY) bad("La boutique n’est pas encore configurée.");
-  if (!env.STRIPE_SECRET_KEY.startsWith("sk_test_")) bad("Seules les clés de test Stripe sont autorisées pour le moment.");
+  if (!stripeSecretMode(env.STRIPE_SECRET_KEY)) bad("Clé secrète Stripe invalide.");
   const b = await req.json().catch(() => ({}));
   if (!ID_RE.test(b.orderId || "")) bad("Commande invalide.");
   const raw = await env.ORDERS.get("order:" + b.orderId);
@@ -432,7 +453,8 @@ async function findOrderByPaymentIntent(env, piId, fallbackOrderId = "") {
       }
     }
   }
-  if (typeof env.STRIPE_SECRET_KEY === "string" && env.STRIPE_SECRET_KEY.startsWith("sk_test_")) {
+  const fallbackMode = stripeSecretMode(env.STRIPE_SECRET_KEY);
+  if (fallbackMode) {
     try {
       const r = await fetch(STRIPE_PI + "/" + encodeURIComponent(piId), {
         headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim() },
@@ -440,7 +462,7 @@ async function findOrderByPaymentIntent(env, piId, fallbackOrderId = "") {
       if (r.ok) {
         const pi = await r.json();
         const metaOrderId = pi && pi.metadata && pi.metadata.order_id;
-        if (pi && pi.livemode !== true && ID_RE.test(metaOrderId || "")) {
+        if (pi && matchesStripeLivemode(pi, fallbackMode) && ID_RE.test(metaOrderId || "")) {
           const raw = await env.ORDERS.get("order:" + metaOrderId);
           if (raw) {
             const o = JSON.parse(raw);
@@ -459,7 +481,8 @@ async function findOrderByPaymentIntent(env, piId, fallbackOrderId = "") {
 }
 
 async function applyChargeRefundToOrder(env, o, charge, refundEventObj = null) {
-  if (!charge || charge.livemode === true) return false;
+  const chargeMode = stripeSecretMode(env.STRIPE_SECRET_KEY);
+  if (!charge || !chargeMode || !matchesStripeLivemode(charge, chargeMode)) return false;
   if (String(charge.currency || "").toLowerCase() !== "eur") return false;
   const chargePi = typeof charge.payment_intent === "string" ? charge.payment_intent : "";
   if (!chargePi || chargePi !== o.paymentIntentId) return false;
@@ -540,7 +563,8 @@ async function applyChargeRefundToOrder(env, o, charge, refundEventObj = null) {
 }
 
 async function handlePaymentIntentCanceled(env, pi) {
-  if (!pi || pi.livemode === true) return;
+  const cancelMode = stripeSecretMode(env.STRIPE_SECRET_KEY);
+  if (!pi || !cancelMode || !matchesStripeLivemode(pi, cancelMode)) return;
   if (String(pi.currency || "").toLowerCase() !== "eur") return;
   const fallbackOrderId = pi.metadata && pi.metadata.order_id;
   const o = await findOrderByPaymentIntent(env, pi.id, fallbackOrderId);
@@ -557,7 +581,8 @@ async function handlePaymentIntentCanceled(env, pi) {
 }
 
 async function stripeWebhook(req, env) {
-  if (!env.ORDERS || !env.STRIPE_WEBHOOK_SECRET) {
+  const secretMode = stripeSecretMode(env.STRIPE_SECRET_KEY);
+  if (!env.ORDERS || !env.STRIPE_WEBHOOK_SECRET || !secretMode) {
     return json({ error: "Webhook non configuré." }, 500);
   }
   const rawBody = await req.text();
@@ -568,10 +593,15 @@ async function stripeWebhook(req, env) {
   let event;
   try { event = JSON.parse(rawBody); } catch { return json({ error: "Payload invalide." }, 400); }
 
+  // Le mode de l'événement (test/live) doit être le même que celui de nos clés.
+  if (!matchesStripeLivemode(event, secretMode)) {
+    return json({ error: "Mode Stripe incohérent." }, 400);
+  }
+
   if (event && event.type === "payment_intent.succeeded") {
     const pi = event.data && event.data.object;
-    if (pi && pi.livemode === true) {
-      return json({ error: "Mode test uniquement." }, 400);
+    if (!matchesStripeLivemode(pi, secretMode)) {
+      return json({ error: "Mode Stripe incohérent." }, 400);
     }
     const orderId = pi && pi.metadata && pi.metadata.order_id;
     if (ID_RE.test(orderId || "")) {
@@ -590,14 +620,14 @@ async function stripeWebhook(req, env) {
     }
   } else if (event && event.type === "payment_intent.canceled") {
     const pi = event.data && event.data.object;
-    if (pi && pi.livemode === true) {
-      return json({ error: "Mode test uniquement." }, 400);
+    if (!matchesStripeLivemode(pi, secretMode)) {
+      return json({ error: "Mode Stripe incohérent." }, 400);
     }
     await handlePaymentIntentCanceled(env, pi);
   } else if (event && event.type === "charge.refunded") {
     const charge = event.data && event.data.object;
-    if (charge && charge.livemode === true) {
-      return json({ error: "Mode test uniquement." }, 400);
+    if (!matchesStripeLivemode(charge, secretMode)) {
+      return json({ error: "Mode Stripe incohérent." }, 400);
     }
     const piId = charge && typeof charge.payment_intent === "string" ? charge.payment_intent : "";
     if (piId) {
@@ -610,15 +640,9 @@ async function stripeWebhook(req, env) {
     }
   } else if (event && event.type === "refund.updated") {
     const refund = event.data && event.data.object;
-    if (refund && refund.livemode === true) {
-      return json({ error: "Mode test uniquement." }, 400);
-    }
     if (refund && (!refund.currency || String(refund.currency).toLowerCase() === "eur")) {
       const chargeId = typeof refund.charge === "string" ? refund.charge : (refund.charge && refund.charge.id) || "";
       if (chargeId && chargeId.startsWith("ch_")) {
-        if (!env.STRIPE_SECRET_KEY || !env.STRIPE_SECRET_KEY.startsWith("sk_test_")) {
-          return json({ error: "Stripe test non configuré." }, 500);
-        }
         let chRes;
         try {
           chRes = await fetch(STRIPE_CHARGES + "/" + encodeURIComponent(chargeId), {
@@ -630,8 +654,8 @@ async function stripeWebhook(req, env) {
         }
         if (chRes.ok) {
           const charge = await chRes.json();
-          if (charge && charge.livemode === true) {
-            return json({ error: "Mode test uniquement." }, 400);
+          if (!matchesStripeLivemode(charge, secretMode)) {
+            return json({ error: "Mode Stripe incohérent." }, 400);
           }
           const piId = (charge && typeof charge.payment_intent === "string" && charge.payment_intent) || (typeof refund.payment_intent === "string" ? refund.payment_intent : "");
           if (piId) {
@@ -692,7 +716,7 @@ function buildOrderEmails(env, o) {
   const cgvLineHtml = o.cgvVersion ? `<br><b>CGV acceptées :</b> version ${esc(o.cgvVersion)}${cgvFr ? " (le " + esc(cgvFr) + ")" : ""}` : "";
   const cgvLineText = o.cgvVersion ? `CGV acceptées : version ${o.cgvVersion}${cgvFr ? " (le " + cgvFr + ")" : ""}` : "";
   const delivery = formatDeliveryBlock(o);
-  const isTest = typeof env.STRIPE_SECRET_KEY === "string" && env.STRIPE_SECRET_KEY.startsWith("sk_test_");
+  const isTest = stripeSecretMode(env && env.STRIPE_SECRET_KEY) === "test";
 
   const itemsHtml = items.map((it) => {
     const qty = Number(it.qty) > 0 ? Number(it.qty) : 1;

@@ -17,6 +17,6 @@
     }
   ],
   "vars": {
-    "STRIPE_PUBLISHABLE_KEY": "pk_test_51UlfQpQ2hi30hgNUIV9D1mjlcDmHTccdqo4g5S8SHrDVI5oCYdamPw9X0Ifv9N2h7UxiPaiYqBWnzV7uCgR9lJJo00dqHZQHKN"
+    "STRIPE_PUBLISHABLE_KEY": "pk_live_51UlogfLcT5FcK8I7Hixk9MvJJHnrv38eRyMrT66MPyDCxBfTtySlJ2HJANwoaXyLie9FT9RznXG5k9mxlyiE403m000NC5fP7J"
   }
 }
