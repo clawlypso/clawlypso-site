@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tutoriel – Prendre ses mesures – Clawlypso</title>
+<meta name="description" content="Comment prendre les mesures de tes ongles avec le sizing kit Clawlypso ou en millimètres avec du scotch et une règle.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#09090b;
+  --surface:#101014;
+  --ivory:#f3f1ed;
+  --text:#e4e1dc;
+  --muted:#ada8b3;
+  --subtle:#8b8692;
+  --line:rgba(243,241,237,0.11);
+  --line-soft:rgba(243,241,237,0.08);
+  --line-strong:rgba(243,241,237,0.28);
+  --ease-out:cubic-bezier(0.16,1,0.3,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:"Jost",system-ui,-apple-system,sans-serif;
+  font-size:15.5px;
+  line-height:1.64;
+  letter-spacing:.008em;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+main{flex:1}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:2px solid var(--ivory);outline-offset:3px;border-radius:3px}
+.cond{
+  font-family:"Bebas Neue","Arial Narrow",sans-serif;
+  text-transform:uppercase;
+  font-weight:400;
+  letter-spacing:.05em;
+  text-wrap:balance;
+}
+.tap{transition:transform 140ms var(--ease-out),color 180ms var(--ease-out),border-color 180ms var(--ease-out),background-color 180ms var(--ease-out)}
+.tap:active{transform:scale(0.98)}
+@media(prefers-reduced-motion:reduce){
+  .tap{transition:none}
+  .tap:active{transform:none}
+  html{scroll-behavior:auto}
+}
+
+.topbar{
+  max-width:1040px;
+  width:100%;
+  margin:0 auto;
+  display:flex;
+  align-items:center;
+  padding:calc(18px + env(safe-area-inset-top,0px)) 24px 8px;
+}
+@media(max-width:600px){
+  .topbar{padding:calc(14px + env(safe-area-inset-top,0px)) 16px 6px}
+}
+.back-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  min-height:44px;
+  padding:6px 0;
+  color:var(--ivory);
+  text-decoration:none;
+  font-size:14px;
+  font-weight:500;
+  white-space:nowrap;
+  border-bottom:1px solid transparent;
+  transition:border-color 180ms var(--ease-out),color 180ms var(--ease-out);
+}
+.back-btn .arr{transition:transform 180ms var(--ease-out)}
+.back-btn:hover{color:#fff;border-bottom-color:var(--ivory)}
+.back-btn:hover .arr{transform:translateX(-3px)}
+
+.page-wrap{
+  max-width:960px;
+  width:100%;
+  margin:0 auto;
+  padding:16px 24px 80px;
+}
+@media(max-width:600px){
+  .page-wrap{padding:10px 16px 60px}
+}
+
+.page-head{
+  text-align:center;
+  padding:12px 0 36px;
+}
+.page-kicker{
+  margin:0 0 8px;
+  font-size:13px;
+  color:var(--subtle);
+  font-weight:400;
+}
+.page-head h1{
+  margin:0;
+  font-size:clamp(44px,7.5vw,66px);
+  line-height:.94;
+  color:#fff;
+  letter-spacing:.05em;
+}
+.page-head p.lead{
+  margin:14px auto 0;
+  max-width:520px;
+  color:var(--muted);
+  font-size:15.5px;
+  line-height:1.6;
+}
+
+.guide-stack{
+  display:flex;
+  flex-direction:column;
+  gap:24px;
+}
+
+/* Élévation unique, surface plane + filet fin, zéro boîte imbriquée ni ombre lourde */
+.guide-card{
+  position:relative;
+  overflow:hidden;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:28px 22px;
+}
+@media(min-width:740px){
+  .guide-card{padding:38px 42px}
+}
+
+.guide-card h2{
+  margin:0 0 22px;
+  font-size:clamp(28px,3.8vw,34px);
+  line-height:1.04;
+  color:#fff;
+  letter-spacing:.045em;
+}
+
+/* Carte 1 : texte en haut à gauche, visuel Sizing kit calé proprement à droite */
+.sizing-grid::after{
+  content:"";
+  display:block;
+  clear:both;
+}
+.sizing-media{
+  float:right;
+  width:112px;
+  margin:0 -22px 12px 16px;
+}
+.sizing-media img{
+  display:block;
+  width:100%;
+  height:auto;
+  filter:brightness(0.93) contrast(1.02);
+  user-select:none;
+}
+@media(min-width:740px){
+  .sizing-grid{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) 184px;
+    gap:0 42px;
+    align-items:center;
+  }
+  .sizing-grid::after{display:none}
+  .sizing-text{
+    grid-column:1;
+    grid-row:1;
+    min-width:0;
+  }
+  .sizing-media{
+    float:none;
+    grid-column:2;
+    grid-row:1;
+    width:auto;
+    margin:0 -42px 0 0;
+  }
+}
+
+/* Carte 2 : matériel et étapes séparés par l’espace blanc */
+.mm-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:28px;
+}
+@media(min-width:740px){
+  .mm-grid{
+    grid-template-columns:240px minmax(0,1fr);
+    gap:48px;
+    align-items:start;
+  }
+}
+
+.sub-title{
+  margin:0 0 12px;
+  font-size:14px;
+  font-weight:600;
+  color:var(--ivory);
+  letter-spacing:.01em;
+}
+
+.mat-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+}
+.mat-list li{
+  padding:8px 0;
+  border-bottom:1px solid var(--line-soft);
+  color:var(--text);
+  font-size:15px;
+  line-height:1.52;
+}
+.mat-list li:first-child{padding-top:0}
+.mat-list li:last-child{border-bottom:0;padding-bottom:0}
+
+/* Numérotation éditoriale tabulaire, sobre et sans pastilles */
+.steps-list{
+  list-style:none;
+  margin:0;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  counter-reset:step;
+}
+.steps-list li{
+  counter-increment:step;
+  display:grid;
+  grid-template-columns:26px minmax(0,1fr);
+  gap:12px;
+  align-items:baseline;
+  color:var(--text);
+  font-size:15px;
+  line-height:1.58;
+}
+.steps-list li::before{
+  content:"0" counter(step);
+  font-variant-numeric:tabular-nums;
+  font-size:12.5px;
+  font-weight:500;
+  color:var(--subtle);
+  letter-spacing:.04em;
+}
+.steps-list strong{
+  color:#fff;
+  font-weight:600;
+}
+
+/* Note finale éditoriale : simple filet haut + typographie calme, zéro encadré ni barre latérale */
+.guide-note{
+  margin:26px 0 0;
+  padding-top:18px;
+  border-top:1px solid var(--line-soft);
+  font-size:14px;
+  line-height:1.62;
+  color:var(--muted);
+}
+.guide-note strong.note-lead{
+  color:#fff;
+  font-weight:600;
+  margin-right:6px;
+}
+.guide-note strong{
+  color:#fff;
+  font-weight:600;
+}
+
+.actions-row{
+  margin-top:36px;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:12px 14px;
+}
+.btn-primary{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:48px;
+  padding:12px 26px;
+  background:var(--ivory);
+  color:#09090b;
+  border:1px solid var(--ivory);
+  border-radius:6px;
+  text-decoration:none;
+  font-size:18px;
+  letter-spacing:.08em;
+  white-space:nowrap;
+}
+.btn-primary:hover{background:#fff;border-color:#fff}
+.btn-ghost{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:48px;
+  padding:12px 26px;
+  background:transparent;
+  color:var(--ivory);
+  border:1px solid var(--line-strong);
+  border-radius:6px;
+  text-decoration:none;
+  font-size:14px;
+  font-weight:500;
+  white-space:nowrap;
+}
+.btn-ghost:hover{border-color:var(--ivory);color:#fff}
+
+footer{
+  padding:32px 20px 44px;
+  border-top:1px solid var(--line-soft);
+  text-align:center;
+  color:var(--subtle);
+  font-size:12.5px;
+  line-height:1.9;
+}
+footer a{color:var(--muted);text-decoration:none;border-bottom:1px solid transparent;transition:color 180ms var(--ease-out),border-color 180ms var(--ease-out)}
+footer a:hover{color:var(--ivory);border-bottom-color:var(--ivory)}
+.foot-group{margin:10px 0 4px}
+.foot-label{display:block;font-size:11px;color:var(--subtle);margin-bottom:2px}
+.foot-links-row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a href="/" class="back-btn tap"><span class="arr" aria-hidden="true">←</span><span>Retour à la boutique</span></a>
+</header>
+
+<main>
+  <article class="page-wrap">
+    <header class="page-head">
+      <p class="page-kicker">Guide des tailles</p>
+      <h1 class="cond">Tutoriel</h1>
+      <p class="lead">Deux façons simples de connaître la taille exacte de chacun de tes ongles avant de commander ton set sur mesure.</p>
+    </header>
+
+    <div class="guide-stack">
+      <section class="guide-card" aria-labelledby="tut-sizing">
+        <div class="sizing-grid">
+          <figure class="sizing-media">
+            <img src="/img/sizing-kit-card.png" alt="Cartes Clawlypso et fiche de prise de mesures du sizing kit" width="748" height="1139" loading="eager" referrerpolicy="no-referrer">
+          </figure>
+          <div class="sizing-text">
+            <h2 class="cond" id="tut-sizing">Avec le sizing kit</h2>
+            <ol class="steps-list">
+              <li><span>Place la capsule sur ton ongle <strong>SANS APPUYER</strong>.</span></li>
+              <li><span>Vérifie qu’elle épouse parfaitement toute la largeur de ton ongle d’un bord à l’autre sans déborder sur la peau ni laisser d’espace sur les côtés.</span></li>
+              <li><span>En cas d’hésitation entre deux tailles, choisis la plus grande (si elle nécessite un léger limage sur les côtés, précise-le moi).</span></li>
+              <li><span>Note le numéro de chaque capsule pour chaque doigt des deux mains.</span></li>
+            </ol>
+          </div>
+        </div>
+        <p class="guide-note">
+          <strong class="note-lead">Attention</strong>
+          Pense à bien vérifier tes deux mains. Elles peuvent avoir des tailles complètement différentes même pour un même doigt.
+        </p>
+      </section>
+
+      <section class="guide-card" aria-labelledby="tut-mm">
+        <h2 class="cond" id="tut-mm">Mesurer tes ongles en millimètres (mm)</h2>
+        <div class="mm-grid">
+          <div>
+            <h3 class="sub-title">Matériel nécessaire</h3>
+            <ul class="mat-list">
+              <li>Du scotch transparent ou du sparadrap</li>
+              <li>Un stylo ou un marqueur à pointe fine</li>
+              <li>Une règle graduée en millimètres</li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="sub-title">Les étapes</h3>
+            <ol class="steps-list">
+              <li><span>Découpe un petit morceau de scotch et colle-le sur ton ongle en couvrant toute sa largeur.</span></li>
+              <li><span>Avec ton stylo, marque les deux extrémités de ton ongle <strong>AU NIVEAU DE SA PARTIE LA PLUS LARGE</strong>.</span></li>
+              <li><span>Retire délicatement le scotch et pose-le bien à plat sur une surface.</span></li>
+              <li><span>À l’aide de ta règle, mesure la distance entre tes deux repères.</span></li>
+            </ol>
+          </div>
+        </div>
+        <p class="guide-note">
+          <strong class="note-lead">Important</strong>
+          Note bien chaque mesure <strong>EN MILLIMÈTRES (MM)</strong> et non en centimètres ! Pense à mesurer chaque doigt des deux mains séparément.
+        </p>
+      </section>
+    </div>
+
+    <div class="actions-row">
+      <a href="/?k=acc" class="btn-primary cond tap"><span>Voir le sizing kit</span><span aria-hidden="true">→</span></a>
+      <a href="/" class="btn-ghost tap">Retour au catalogue</a>
+    </div>
+  </article>
+</main>
+
+<footer>
+  © 2026 Claw Lypso · Press-on nails faits main en France<br>
+  <div class="foot-group">
+    <span class="foot-label">Commandes</span>
+    <div class="foot-links-row">
+      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+    </div>
+  </div>
+  <div class="foot-links-row">
+    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+  </div>
+</footer>
+</body>
+</html>

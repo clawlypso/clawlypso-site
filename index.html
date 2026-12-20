@@ -18,7 +18,6 @@
   --subtle:#75717a;
   --line:rgba(243,241,237,0.1);
   --line-strong:rgba(243,241,237,0.26);
-  --wine:#6d0f23;
   --ease-out:cubic-bezier(0.23,1,0.32,1);
   --ease-drawer:cubic-bezier(0.32,0.72,0,1);
   --r:4px;
@@ -80,10 +79,6 @@ header{
 }
 .burger i{display:block;width:20px;height:1.5px;background:var(--ivory);box-shadow:0 6px 0 var(--ivory),0 -6px 0 var(--ivory)}
 .desk-nav{display:none;align-items:center;gap:22px}
-@media(min-width:860px){
-  .burger{display:none}
-  .desk-nav{display:flex}
-}
 .nav-u{
   position:relative;
   text-decoration:none;
@@ -115,7 +110,7 @@ header img{height:clamp(54px,9vw,80px);width:auto;display:block}
 }
 .bd{
   position:absolute;top:5px;right:4px;min-width:17px;height:17px;padding:0 5px;border-radius:9px;
-  background:var(--wine);color:#fff;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;
+  background:var(--ivory);color:#09090b;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;
 }
 
 /* Recherche */
@@ -197,7 +192,7 @@ header img{height:clamp(54px,9vw,80px);width:auto;display:block}
 }
 .btn-primary .arr{transition:transform .22s var(--ease-out)}
 @media(hover:hover){
-  .btn-primary:hover:not(:disabled){background:var(--wine);border-color:var(--wine);color:#fff}
+  .btn-primary:hover:not(:disabled){background:#fff;border-color:#fff;color:#09090b}
   .btn-primary:hover:not(:disabled) .arr{transform:translateX(4px)}
 }
 .btn-primary:disabled{background:#222227;border-color:var(--line);color:var(--subtle);cursor:not-allowed}
@@ -293,7 +288,7 @@ header img{height:clamp(54px,9vw,80px);width:auto;display:block}
 .hero-link .arr{transition:transform .22s var(--ease-out)}
 .hero-link.muted{color:var(--muted);border-bottom-color:var(--line-strong);font-weight:400}
 @media(hover:hover){
-  .hero-link:hover{color:#fff;border-bottom-color:var(--wine)}
+  .hero-link:hover{color:#fff;border-bottom-color:var(--ivory)}
   .hero-link:hover .arr{transform:translateX(4px)}
   .hero-link.muted:hover{color:var(--ivory);border-bottom-color:var(--ivory)}
 }
@@ -450,11 +445,16 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
 .lb{display:block;margin:18px 0 6px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--subtle)}
 .lb-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 6px}
 .lb-row .lb{margin:0}
-.shapes,.lens,.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.shapes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.lens,.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .sh{
-  display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 14px;
-  border:1px solid var(--line-strong);border-radius:var(--r);background:var(--surface);color:var(--ivory);font-size:13px;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  min-height:92px;padding:12px 6px 10px;
+  border:1px solid var(--line-strong);border-radius:12px;background:var(--surface);color:var(--ivory);
+  font-size:12px;letter-spacing:.02em;cursor:pointer;transition:border-color .18s var(--ease-out),background .18s var(--ease-out),color .18s var(--ease-out);
 }
+.sh svg{display:block;width:28px;height:46px;flex-shrink:0}
+.sh:hover{border-color:var(--ivory)}
 .ln,.sg{
   min-height:44px;padding:10px 16px;border:1px solid var(--line-strong);border-radius:var(--r);
   background:var(--surface);color:var(--ivory);font-size:13px;cursor:pointer;
@@ -468,6 +468,7 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
 .mini-lnk{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:13px;padding:6px 0;margin-left:auto}
 .preview-slot,.tuto-box,.kitnote{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px 14px;margin-top:10px;color:var(--muted);font-size:14px;line-height:1.5}
 .preview-slot strong,.tuto-box strong{display:block;color:var(--ivory);font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+.preview-slot img{display:block;width:100%;max-width:340px;height:auto;margin:8px auto 0;border-radius:6px;background:#0a0a0a}
 
 .hand{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px;margin-top:10px}
 .hand b{font-size:12px;font-weight:600;color:var(--ivory);letter-spacing:.08em;text-transform:uppercase}
@@ -505,11 +506,6 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
   <div class="header-inner">
     <div class="hl">
       <button class="burger tap" id="open" aria-label="Ouvrir le menu"><i></i></button>
-      <nav class="desk-nav" aria-label="Navigation principale">
-        <a href="#sets" class="nav-u">Catalogue</a>
-        <a href="/personnalisation.html" class="nav-u">Sur mesure</a>
-        <a href="#faq" class="nav-u">Questions</a>
-      </nav>
     </div>
     <a href="#top" aria-label="Claw Lypso – Accueil"><img src="/img/logo.png" alt="Claw Lypso"></a>
     <div class="hr">
@@ -526,6 +522,7 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
   <button class="xb tap" id="shut" aria-label="Fermer">×</button>
   <div id="dnav"></div>
   <h4>Infos</h4>
+  <a href="/tutoriel.html" class="cl">Tutoriel</a>
   <a href="#faq" class="cl">Questions</a>
   <a href="#contact" class="cl">Contact</a>
 </aside>
@@ -575,11 +572,11 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
   <section class="hero-split" aria-label="Présentation Claw Lypso">
     <div class="hero-media">
       <div class="slides" id="slides">
-        <img src="/img/hero-1.jpg" alt="Sets Claw Lypso et univers de la marque" style="object-position:50% 45%">
+        <img src="/img/hero-5.jpg" alt="Set vert dans sa boîte, ambiance sombre" style="object-position:50% 72%">
+        <img src="/img/hero-4.jpg" alt="Set léopard, zèbre et lèvres 3D" style="object-position:50% 55%">
         <img src="/img/hero-2.jpg" alt="Sets posés à côté des cartes Claw Lypso" style="object-position:50% 68%">
         <img src="/img/hero-3.jpg" alt="Set vert dans sa boîte" style="object-position:50% 50%">
-        <img src="/img/hero-4.jpg" alt="Set léopard, zèbre et lèvres 3D" style="object-position:50% 55%">
-        <img src="/img/hero-5.jpg" alt="Set vert dans sa boîte, ambiance sombre" style="object-position:50% 72%">
+        <img src="/img/hero-1.jpg" alt="Sets Claw Lypso et univers de la marque" style="object-position:50% 45%">
       </div>
       <div class="bars" id="dots"></div>
     </div>
@@ -686,11 +683,11 @@ Chaque set est fait à la main selon tes envies pour un résultat unique et pers
       <div class="price tabular" id="dp"></div>
       <p id="dd"></p>
       <div id="opts">
-        <div class="lb-row"><span class="lb">Forme</span><button type="button" class="mini-btn tap" id="shape-preview-btn" aria-expanded="false">Aperçu</button></div>
+        <span class="lb">Forme</span>
         <div class="shapes" id="shapes"></div>
-        <div class="preview-slot" id="shape-preview-box" hidden><strong>Aperçu des formes et longueurs</strong><span>L’image présentant les différentes formes et longueurs disponibles sera affichée ici.</span></div>
-        <span class="lb">Longueur</span>
+        <div class="lb-row"><span class="lb">Longueur</span><button type="button" class="mini-btn tap" id="shape-preview-btn" aria-expanded="false">Aperçu</button></div>
         <div class="lens" id="lens"></div>
+        <div class="preview-slot" id="shape-preview-box" hidden><strong id="shape-preview-title">Aperçu des longueurs</strong><img id="shape-preview-img" alt="" loading="lazy" hidden><span id="shape-preview-fallback" hidden>Aucun aperçu disponible pour cette forme.</span></div>
         <span class="lb">Tes tailles</span>
         <div class="seg">
           <button type="button" class="sg tap" id="m1" aria-pressed="true">J’ai mes tailles</button>
@@ -700,9 +697,9 @@ Chaque set est fait à la main selon tes envies pour un résultat unique et pers
           <div class="units">
             <label><input type="radio" name="unit" value="caps" checked> Numéros de capsules</label>
             <label><input type="radio" name="unit" value="mm"> Millimètres</label>
-            <button type="button" class="mini-lnk" id="size-tuto-btn" aria-expanded="false">Prendre ses tailles</button>
+            <a class="mini-lnk" href="/tutoriel.html">Guide des tailles</a>
           </div>
-          <div class="tuto-box" id="size-tuto-box" hidden><strong>Comment prendre tes tailles ?</strong>Colle un morceau de ruban adhésif sur la partie la plus large de chaque ongle, trace un repère sur les deux bords, puis mesure l’écart en millimètres avec une règle. Si tu préfères, choisis « Je n’ai pas mes tailles » pour recevoir ton sizing kit offert.</div>
+          <div class="tuto-box" id="size-tuto-box" hidden></div>
           <div id="grid10"></div>
         </div>
         <div class="kitnote" id="no" hidden>Un sizing kit est offert et ajouté à ta commande avec ce set. Tu l’essaies, puis tu m’envoies tes tailles.</div>
@@ -740,10 +737,10 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
   };
 
   var SHAPE_SVG={
-    "Amande":'<svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M7 1.5C9.8 4 11 8 11 12.5C11 15 9.2 16.8 7 16.8C4.8 16.8 3 15 3 12.5C3 8 4.2 4 7 1.5Z" fill="currentColor" fill-opacity=".16"/><path d="M5 13.5C5.6 14.2 6.3 14.5 7 14.5C7.7 14.5 8.4 14.2 9 13.5" stroke-width="1" stroke-linecap="round" opacity=".5"/></svg>',
-    "Carré":'<svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3 2.5H11C11.5 2.5 12 2.9 12 3.5V13C12 15.2 10 16.8 7 16.8C4 16.8 2 15.2 2 13V3.5C2 2.9 2.4 2.5 3 2.5Z" fill="currentColor" fill-opacity=".16"/><path d="M4.5 13.5C5.3 14.2 6.1 14.5 7 14.5C7.9 14.5 8.7 14.2 9.5 13.5" stroke-width="1" stroke-linecap="round" opacity=".5"/></svg>',
-    "Stiletto":'<svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M7 0.5L10 11C10.5 13 10 16.5 8.5 16.5H5.5C4 16.5 3.5 13 4 11L7 0.5Z" fill="currentColor" fill-opacity=".16"/><path d="M5 14.5C5.5 15 6.2 15.3 7 15.3C7.8 15.3 8.5 15 9 14.5" stroke-width="1" stroke-linecap="round" opacity=".5"/></svg>',
-    "Rond":'<svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5C3 4.2 4.8 2.2 7 2.2C9.2 2.2 11 4.2 11 7.5V13C11 15.2 9.2 16.8 7 16.8C4.8 16.8 3 15.2 3 13V7.5Z" fill="currentColor" fill-opacity=".16"/><path d="M4.5 13.5C5.3 14.2 6.1 14.5 7 14.5C7.9 14.5 8.7 14.2 9.5 13.5" stroke-width="1" stroke-linecap="round" opacity=".5"/></svg>'
+    "Amande":'<svg viewBox="0 0 32 52" fill="none" aria-hidden="true"><path d="M16 3C21.2 8.2 24.4 20.5 24.2 35.5C24.1 42.8 21.8 48.2 16 48.2C10.2 48.2 7.9 42.8 7.8 35.5C7.6 20.5 10.8 8.2 16 3Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-opacity=".38" stroke-width=".9"/><path d="M12.2 14.5C11.2 22 10.9 31.5 11.4 40.5C11.6 43 12.6 44.5 13.7 45.2C12.8 37 12.7 25 14 14.2C14.3 11.5 15.1 9.2 16 7.5C14.3 9.2 12.8 11.6 12.2 14.5Z" fill="currentColor" fill-opacity=".26"/><path d="M10.4 44.5C12.1 46.2 14 46.9 16 46.9C18 46.9 19.9 46.2 21.6 44.5" stroke="currentColor" stroke-opacity=".28" stroke-width=".9" stroke-linecap="round"/></svg>',
+    "Carré":'<svg viewBox="0 0 32 52" fill="none" aria-hidden="true"><path d="M9.6 4.2H22.4C23.1 4.2 23.6 4.7 23.6 5.4L24.1 35.8C24.1 43.2 21.8 48.2 16 48.2C10.2 48.2 7.9 43.2 7.9 35.8L8.4 5.4C8.4 4.7 8.9 4.2 9.6 4.2Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-opacity=".38" stroke-width=".9"/><path d="M11.1 7.6C10.6 17.5 10.5 31 11.1 41C11.3 43.3 12.3 44.7 13.4 45.4C12.6 36.8 12.5 22 13.4 7.6H11.1Z" fill="currentColor" fill-opacity=".26"/><path d="M10.3 44.5C12 46.2 13.9 46.9 16 46.9C18.1 46.9 20 46.2 21.7 44.5" stroke="currentColor" stroke-opacity=".28" stroke-width=".9" stroke-linecap="round"/></svg>',
+    "Stiletto":'<svg viewBox="0 0 32 52" fill="none" aria-hidden="true"><path d="M16 2.2C18.3 7.5 23.7 23.5 23.8 36.2C23.9 43.2 21.4 48.2 16 48.2C10.6 48.2 8.1 43.2 8.2 36.2C8.3 23.5 13.7 7.5 16 2.2Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-opacity=".38" stroke-width=".9"/><path d="M12.9 17.8C11.6 25.2 11 33.4 11.5 41.2C11.7 43.3 12.6 44.7 13.6 45.4C12.8 37.8 13 27.6 14.5 15.8C14.9 12.5 15.4 9.5 16 7C14.9 10 13.6 14 12.9 17.8Z" fill="currentColor" fill-opacity=".26"/><path d="M10.6 44.7C12.2 46.3 14.1 46.9 16 46.9C17.9 46.9 19.8 46.3 21.4 44.7" stroke="currentColor" stroke-opacity=".28" stroke-width=".9" stroke-linecap="round"/></svg>',
+    "Rond":'<svg viewBox="0 0 32 52" fill="none" aria-hidden="true"><path d="M8.6 16C8.6 7.8 11.7 3.2 16 3.2C20.3 3.2 23.4 7.8 23.4 16L24.1 35.8C24.1 43.1 21.8 48.2 16 48.2C10.2 48.2 7.9 43.1 7.9 35.8L8.6 16Z" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-opacity=".38" stroke-width=".9"/><path d="M11.6 12.5C10.8 20.5 10.7 31.8 11.2 40.8C11.4 43.2 12.4 44.6 13.5 45.3C12.7 36.8 12.6 24.5 13.6 12.8C13.9 9.7 14.7 7.6 15.6 6.2C13.8 7.3 12.1 9.6 11.6 12.5Z" fill="currentColor" fill-opacity=".26"/><path d="M10.3 44.5C12 46.2 13.9 46.9 16 46.9C18.1 46.9 20 46.2 21.7 44.5" stroke="currentColor" stroke-opacity=".28" stroke-width=".9" stroke-linecap="round"/></svg>'
   };
 
   ITEMS.forEach(function(x,i){x.i=i});
@@ -852,6 +849,20 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
     }
     $("add").disabled=!ok||adding;$("hint").textContent=h;$("add").textContent="Ajouter à la commande — "+money(cur.p);
   }
+  var SHAPE_PREVIEW={
+    "Amande":"/img/shape-amande.png",
+    "Carré":"/img/shape-carre.png",
+    "Stiletto":"/img/shape-stiletto.png",
+    "Rond":"/img/shape-rond.png"
+  };
+  function renderShapePreview(){
+    var s=sel.shape||SHAPES[0]||"";
+    var src=SHAPE_PREVIEW[s]||"";
+    var img=$("shape-preview-img"),fb=$("shape-preview-fallback");
+    $("shape-preview-title").textContent="Aperçu des longueurs — "+s;
+    if(src){img.src=src;img.alt="Aperçu des longueurs pour la forme "+s;img.hidden=false;fb.hidden=true}
+    else{img.removeAttribute("src");img.alt="";img.hidden=true;fb.hidden=false}
+  }
   function openItem(i){
     var x=ITEMS[i];cur=x;adding=false;var set=x.k==="set",quote=set&&!x.p;
     $("dimg").innerHTML=ph(x);$("dn").textContent=x.n;$("dp").textContent=price(x.p);
@@ -861,15 +872,13 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
     sel={shape:SHAPES[0],len:"",mode:"has",unit:"caps"};
     [].forEach.call(document.querySelectorAll(".sz"),function(e){e.value=""});$("req").value="";
     $("shape-preview-box").hidden=true;$("shape-preview-btn").setAttribute("aria-expanded","false");
-    $("size-tuto-box").hidden=true;$("size-tuto-btn").setAttribute("aria-expanded","false");
     document.querySelector('input[name="unit"][value="caps"]').checked=true;
-    shapesRender();lens();setMode("has");
+    shapesRender();lens();renderShapePreview();setMode("has");
     $("dlg").showModal();$("dlg").scrollTop=0;
   }
 
-  $("shapes").onclick=function(e){var b=e.target.closest(".sh");if(b){sel.shape=b.dataset.s;shapesRender();lens();check()}};
-  $("shape-preview-btn").onclick=function(){var b=$("shape-preview-box"),open=b.hidden;b.hidden=!open;this.setAttribute("aria-expanded",String(open))};
-  $("size-tuto-btn").onclick=function(){var b=$("size-tuto-box"),open=b.hidden;b.hidden=!open;this.setAttribute("aria-expanded",String(open))};
+  $("shapes").onclick=function(e){var b=e.target.closest(".sh");if(b){sel.shape=b.dataset.s;shapesRender();lens();renderShapePreview();check()}};
+  $("shape-preview-btn").onclick=function(){var b=$("shape-preview-box"),open=b.hidden;if(open)renderShapePreview();b.hidden=!open;this.setAttribute("aria-expanded",String(open))};
   $("lens").onclick=function(e){var b=e.target.closest(".ln");if(b){sel.len=b.dataset.l;lens();check()}};
   $("m1").onclick=function(){setMode("has")};$("m2").onclick=function(){setMode("kit")};
   document.querySelectorAll('input[name="unit"]').forEach(function(r){r.onchange=function(){sel.unit=r.value}});
