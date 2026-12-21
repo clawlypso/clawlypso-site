@@ -2812,7 +2812,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.static(__dirname));
+app.use(express.static(__dirname, { extensions: ["html"] }));
 
 app.listen(PORT, HOST, () => {
   console.log(`Claw Lypso server listening on http://${HOST}:${PORT}`);

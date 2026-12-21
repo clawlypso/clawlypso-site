@@ -6,6 +6,7 @@
 <title>Clawlypso – Press-on nails faits main sur mesure</title>
 <meta name="description" content="Press-on nails faits main sur mesure par Clawlypso. Sizing kit offert pour ta première commande et kit de pose complet inclus.">
 <link rel="canonical" href="https://clawlypso.fr/">
+<link rel="icon" type="image/png" href="/img/logo.png">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:site_name" content="Clawlypso">
@@ -16,6 +17,84 @@
 <meta property="og:image:width" content="1600">
 <meta property="og:image:height" content="1066">
 <meta property="og:image:type" content="image/jpeg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Clawlypso – Press-on nails faits main sur mesure">
+<meta name="twitter:description" content="Press-on nails faits main sur mesure par Clawlypso. Sizing kit offert pour ta première commande et kit de pose complet inclus.">
+<meta name="twitter:image" content="https://clawlypso.fr/img/hero-1.jpg">
+<link rel="preload" as="image" href="/img/hero-5.jpg" fetchpriority="high">
+<link rel="preload" as="fetch" href="/api/catalog" crossorigin>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://clawlypso.fr/#website",
+      "name": "Clawlypso",
+      "url": "https://clawlypso.fr/",
+      "inLanguage": "fr-FR"
+    },
+    {
+      "@type": "OnlineStore",
+      "@id": "https://clawlypso.fr/#store",
+      "name": "Clawlypso",
+      "url": "https://clawlypso.fr/",
+      "logo": "https://clawlypso.fr/img/logo.png",
+      "image": "https://clawlypso.fr/img/hero-1.jpg",
+      "description": "Press-on nails faits main sur mesure par Clawlypso. Sizing kit offert pour ta première commande et kit de pose complet inclus.",
+      "email": "clawlypso@gmail.com",
+      "areaServed": { "@type": "Country", "name": "France" },
+      "sameAs": ["https://linktr.ee/clawlypso"]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://clawlypso.fr/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Quels sont les délais ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Préparation : 5 à 10 jours ouvrés. Livraison : 3 à 4 jours ouvrés via La Poste. (Les délais sont indicatifs et peuvent varier selon les périodes d’activité et les contraintes du transporteur)"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Qu’est-ce qui est inclus ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Chaque commande comprend un set de press-on nails dans sa boîte et un kit de pose contenant : 1 bâtonnet de buis, 1 mini lime, 1 mini buffer, 2 lingettes alcoolisées, 2 feuilles de gel pads, 1 colle."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Combien de temps tiennent les press-on ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "La durée de tenue dépend de la méthode de fixation choisie : Gel pads : environ 2 à 3 jours. Idéal pour une pose temporaire ou pour changer régulièrement de style. Colle : environ 2 semaines. Pour une tenue plus longue. (Une bonne préparation de tes ongles avant la pose est essentielle pour optimiser la tenue)"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Quelle est la différence entre les press-on Clawlypso et les faux ongles de supermarché ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "La différence se trouve avant tout dans la qualité des capsules et leur ajustement. Les press-on Clawlypso sont réalisés avec des capsules professionnelles Après Nails sélectionnées pour leur équilibre entre résistance et souplesse. Contrairement aux faux ongles standards vendus en grande surface, les sets Clawlypso sont réalisés sur mesure avec de véritables tailles adaptées à la largeur de chacun de tes ongles. Chaque set est fait à la main selon tes envies pour un résultat unique et personnalisé."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Quels sont les avantages des press-on ?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Rapides à poser : réalise ta pose directement chez toi. Réutilisables : conserve tes capsules et reporte-les avec un entretien adapté. Personnalisables : choisis tes formes, longueurs, couleurs et nail art. Sur mesure : des tailles adaptées à chacun de tes ongles. Flexibles : choisis entre une fixation temporaire avec les gel pads ou une tenue plus longue avec la colle."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
@@ -161,8 +240,8 @@ header img{height:clamp(54px,9vw,80px);width:auto;display:block}
   position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:12px;min-width:44px;min-height:44px;
   font-size:26px;line-height:1;border:0;background:none;color:inherit;cursor:pointer;border-radius:var(--r);
 }
-.drawer h4{margin:28px 0 8px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--subtle);font-weight:500}
-.drawer h4:first-of-type{margin-top:38px}
+.drawer .drawer-title{display:block;margin:28px 0 8px;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--subtle);font-weight:500}
+.drawer .drawer-title:first-of-type{margin-top:38px}
 .drawer button.m,.drawer a{
   display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;background:none;border:0;
   border-bottom:1px solid var(--line);color:var(--ivory);font-size:16px;text-align:left;padding:10px 0;cursor:pointer;text-decoration:none;
@@ -177,7 +256,7 @@ header img{height:clamp(54px,9vw,80px);width:auto;display:block}
   padding:calc(20px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));
 }
 .cart.on{transform:translate3d(0,0,0)}
-.cart h3{margin:6px 0 0;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:30px;color:#fff}
+.cart .cart-title{margin:6px 0 0;padding-bottom:16px;border-bottom:1px solid var(--line);font-size:30px;color:#fff}
 #cbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 0}
 .empty{color:var(--muted);padding:48px 0;text-align:center}
 .ci{display:flex;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);align-items:flex-start}
@@ -519,7 +598,7 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
     <div class="hl">
       <button class="burger tap" id="open" aria-label="Ouvrir le menu"><i></i></button>
     </div>
-    <a href="#top" aria-label="Claw Lypso – Accueil"><img src="/img/logo.png" alt="Claw Lypso"></a>
+    <a href="#top" aria-label="Claw Lypso – Accueil"><img src="/img/logo.png" alt="Logo Clawlypso" width="560" height="382" decoding="async"></a>
     <div class="hr">
       <button class="ib tap" id="sbtn" aria-label="Rechercher"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
       <button class="ib tap" id="cbtn" aria-label="Panier"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="bd tabular" id="bd" hidden>0</span></button>
@@ -530,18 +609,18 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
 
 <div class="veil" id="veil"></div>
 
-<aside class="drawer" id="drawer" aria-label="Menu">
+<aside class="drawer" id="drawer" aria-label="Menu" aria-hidden="true" inert>
   <button class="xb tap" id="shut" aria-label="Fermer">×</button>
   <div id="dnav"></div>
-  <h4>Infos</h4>
-  <a href="/tutoriel.html" class="cl">Tutoriel</a>
+  <span class="drawer-title" role="heading" aria-level="2">Infos</span>
+  <a href="/tutoriel" class="cl">Tutoriel</a>
   <a href="#faq" class="cl">Questions</a>
   <a href="#contact" class="cl">Contact</a>
 </aside>
 
-<aside class="cart" id="cart" aria-label="Panier">
+<aside class="cart" id="cart" aria-label="Panier" aria-hidden="true" inert>
   <button class="xb tap" id="cshut" aria-label="Fermer">×</button>
-  <h3 class="cond">Ma commande</h3>
+  <div class="cart-title cond" role="heading" aria-level="2">Ma commande</div>
   <div id="cbody"></div>
   <div class="cf" id="cf">
     <div class="tot"><span>Sous-total</span><span class="tabular" id="tot">0,00 €</span></div>
@@ -550,7 +629,7 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
     <button class="btn-primary cond tap" id="tocheck" type="button" style="width:100%;margin-top:12px"><span>Passer à la caisse</span><span class="arr" aria-hidden="true">→</span></button>
   </div>
   <form class="cf vw" id="vform" hidden>
-    <h3 class="cond" style="border:0;padding:0 0 8px;font-size:26px">Tes coordonnées</h3>
+    <div class="cart-title cond" role="heading" aria-level="2" style="border:0;padding:0 0 8px;font-size:26px">Tes coordonnées</div>
     <label class="fld">Nom complet<input name="fullname" required maxlength="80" autocomplete="name"></label>
     <label class="fld">E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
     <label class="fld">Téléphone (facultatif)<input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
@@ -559,7 +638,7 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
     <label class="fld">Code postal<input name="zip" required maxlength="10" autocomplete="postal-code"></label>
     <label class="fld">Ville<input name="city" required maxlength="60" autocomplete="address-level2"></label>
     <label class="fld">Pays<input name="country" required maxlength="40" value="France" autocomplete="country-name"></label>
-    <label class="cgv-chk"><input id="cgv-ok" type="checkbox"><span>J’ai lu et j’accepte les <a href="/cgv.html" target="_blank" rel="noopener">Conditions Générales de Vente</a>.<span class="cgv-sub">Les sets personnalisés sont confectionnés sur mesure et exclus du droit de rétractation (art. L. 221-28, 3° du Code de la consommation).</span></span></label>
+    <label class="cgv-chk"><input id="cgv-ok" type="checkbox"><span>J’ai lu et j’accepte les <a href="/cgv" target="_blank" rel="noopener">Conditions Générales de Vente</a>.<span class="cgv-sub">Les sets personnalisés sont confectionnés sur mesure et exclus du droit de rétractation (art. L. 221-28, 3° du Code de la consommation).</span></span></label>
     <div class="kitnote" id="kit-elig-box" hidden style="border-color:rgba(229,164,178,0.55);color:var(--ivory)">
       <div>Tu as déjà bénéficié de ton sizing kit offert. Tu peux renseigner directement tes tailles ou ajouter un sizing kit à ta commande.</div>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
@@ -573,7 +652,7 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
     <button class="lnk" id="fback" type="button">← Retour à ma commande</button>
   </form>
   <div class="cf vw" id="vpay" hidden>
-    <h3 class="cond" style="border:0;padding:0 0 8px;font-size:26px">Paiement</h3>
+    <div class="cart-title cond" role="heading" aria-level="2" style="border:0;padding:0 0 8px;font-size:26px">Paiement</div>
     <div class="tot"><span>Total à payer</span><span class="tabular" id="ptot"></span></div>
     <div id="stripe-element" style="margin-top:14px"></div>
     <small id="pmsg" role="alert"></small>
@@ -582,7 +661,7 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
     <button class="lnk" id="pback" type="button">← Modifier mes coordonnées</button>
   </div>
   <div class="cf vw" id="vdone" hidden>
-    <h3 class="cond" style="border:0;padding:0 0 8px;font-size:30px">Merci !</h3>
+    <div class="cart-title cond" role="heading" aria-level="2" style="border:0;padding:0 0 8px;font-size:30px">Merci !</div>
     <p>Ta commande est payée. Numéro : <b id="oid" class="tabular"></b>.</p>
     <p style="color:var(--muted)">Je prépare tes ongles à la main. Si j’ai besoin de toi, je t’écris à l’adresse e-mail indiquée.</p>
     <button class="btn-primary cond tap" id="dclose" type="button" style="width:100%;margin-top:14px">Fermer</button>
@@ -593,11 +672,11 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
   <section class="hero-split" aria-label="Présentation Claw Lypso">
     <div class="hero-media">
       <div class="slides" id="slides">
-        <img src="/img/hero-5.jpg" alt="Set vert dans sa boîte, ambiance sombre" style="object-position:50% 72%">
-        <img src="/img/hero-4.jpg" alt="Set léopard, zèbre et lèvres 3D" style="object-position:50% 55%">
-        <img src="/img/hero-2.jpg" alt="Sets posés à côté des cartes Claw Lypso" style="object-position:50% 68%">
-        <img src="/img/hero-3.jpg" alt="Set vert dans sa boîte" style="object-position:50% 50%">
-        <img src="/img/hero-1.jpg" alt="Sets Claw Lypso et univers de la marque" style="object-position:50% 45%">
+        <img src="/img/hero-5.jpg" alt="Set de press-on nails faits main vert foncé Clawlypso dans son écrin" width="1200" height="1800" fetchpriority="high" decoding="async" style="object-position:50% 72%">
+        <img src="/img/hero-4.jpg" alt="Press-on nails faits main motifs léopard, zèbre et relief lèvres 3D Clawlypso" width="1200" height="1800" loading="lazy" decoding="async" style="object-position:50% 55%">
+        <img src="/img/hero-2.jpg" alt="Sets de faux ongles réutilisables posés à côté des cartes Clawlypso" width="1200" height="1800" loading="lazy" decoding="async" style="object-position:50% 68%">
+        <img src="/img/hero-3.jpg" alt="Set de press-on nails vert fait main Clawlypso présenté en boîte" width="1200" height="1800" loading="lazy" decoding="async" style="object-position:50% 50%">
+        <img src="/img/hero-1.jpg" alt="Créations de press-on nails sur mesure et univers visuel Clawlypso" width="1600" height="1066" loading="lazy" decoding="async" style="object-position:50% 45%">
       </div>
       <div class="bars" id="dots"></div>
     </div>
@@ -614,7 +693,7 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
   </div>
 
   <section class="wrap" id="feat" hidden>
-    <div class="head"><h2 class="cond" id="ft"></h2><button class="viewall cond tap" id="fall">Voir tout</button></div>
+    <div class="head"><h2 class="cond" id="ft">Collection mise en avant</h2><button class="viewall cond tap" id="fall">Voir tout</button></div>
     <div class="rail" id="fgrid"></div>
   </section>
 
@@ -686,11 +765,11 @@ Chaque set est fait à la main selon tes envies pour un résultat unique et pers
   <div class="foot-group">
     <span class="foot-label">Commandes</span>
     <div class="foot-links-row">
-      <a href="/cgv.html">CGV</a> · <a href="/livraison-retours.html">Livraison &amp; Retours</a> · <a href="/retractation.html">Exercer mon droit de rétractation</a>
+      <a href="/cgv">CGV</a> · <a href="/livraison-retours">Livraison &amp; Retours</a> · <a href="/retractation">Exercer mon droit de rétractation</a>
     </div>
   </div>
   <div class="foot-links-row">
-    <a href="/mentions.html">Mentions légales</a> · <a href="/confidentialite.html">Politique de confidentialité</a> · <a href="/cookies.html">Cookies</a>
+    <a href="/mentions">Mentions légales</a> · <a href="/confidentialite">Politique de confidentialité</a> · <a href="/cookies">Cookies</a>
   </div>
 </footer>
 
@@ -700,7 +779,7 @@ Chaque set est fait à la main selon tes envies pour un résultat unique et pers
     <div class="img" id="dimg"></div>
     <div class="info">
       <button class="xb tap" id="close" aria-label="Fermer">×</button>
-      <h2 id="dn"></h2>
+      <h2 id="dn">Détail de la création</h2>
       <div class="price tabular" id="dp"></div>
       <p id="dd"></p>
       <div id="opts">
@@ -708,7 +787,7 @@ Chaque set est fait à la main selon tes envies pour un résultat unique et pers
         <div class="shapes" id="shapes"></div>
         <div class="lb-row"><span class="lb">Longueur</span><button type="button" class="mini-btn tap" id="shape-preview-btn" aria-expanded="false">Aperçu</button></div>
         <div class="lens" id="lens"></div>
-        <div class="preview-slot" id="shape-preview-box" hidden><strong id="shape-preview-title">Aperçu des longueurs</strong><img id="shape-preview-img" alt="" loading="lazy" hidden><span id="shape-preview-fallback" hidden>Aucun aperçu disponible pour cette forme.</span></div>
+        <div class="preview-slot" id="shape-preview-box" hidden><strong id="shape-preview-title">Aperçu des longueurs</strong><img id="shape-preview-img" alt="Aperçu des longueurs" loading="lazy" decoding="async" hidden><span id="shape-preview-fallback" hidden>Aucun aperçu disponible pour cette forme.</span></div>
         <div id="sizes-sec">
           <span class="lb">Tes tailles</span>
           <div class="kitnote" id="offer-banner" style="margin:0 0 10px">Sizing kit offert pour ta première commande (ou tant que tu n’en as pas encore reçu gratuitement)</div>
@@ -720,7 +799,7 @@ Chaque set est fait à la main selon tes envies pour un résultat unique et pers
             <div class="units">
               <label><input type="radio" name="unit" value="caps" checked> Numéros de capsules</label>
               <label><input type="radio" name="unit" value="mm"> Millimètres</label>
-              <a class="mini-lnk" href="/tutoriel.html">Guide des tailles</a>
+              <a class="mini-lnk" href="/tutoriel">Guide des tailles</a>
             </div>
             <div class="tuto-box" id="size-tuto-box" hidden></div>
             <div id="grid10"></div>
@@ -733,7 +812,7 @@ Chaque set est fait à la main selon tes envies pour un résultat unique et pers
       </div>
       <div class="hint" id="hint" aria-live="polite"></div>
       <button class="btn-primary cond tap" id="add">Ajouter à la commande</button>
-      <a class="btn-primary cond tap" id="quote" href="/personnalisation.html" hidden>Demander un devis</a>
+      <a class="btn-primary cond tap" id="quote" href="/personnalisation" hidden>Demander un devis</a>
       <ul id="dl"></ul>
     </div>
   </div>
@@ -773,9 +852,11 @@ fetch("/api/catalog").then(function(r){if(!r.ok)throw new Error("catalog");retur
   var view={k:spq.get("k")==="acc"?"acc":"set",c:spq.get("c")||""},mode="0",cur=null,sel={},adding=false,editingCartId=null;
 
   function ph(x){
-    if(x.img)return '<img src="'+esc(x.img)+'" alt="'+esc(x.n)+'">';
+    var alt=(x.k==="set"?"Press-on nails "+x.n:"Accessoire "+x.n)+" – Clawlypso";
+    if(x.img)return '<img src="'+esc(x.img)+'" alt="'+esc(alt)+'" loading="lazy" decoding="async">';
     var shot=STUDIO_SHOTS[x.id]||{src:"/img/hero-1.jpg",pos:"50% 50%"};
-    return '<img src="'+shot.src+'" alt="'+esc(x.n)+'" style="object-position:'+shot.pos+'">';
+    var dims=shot.src==="/img/hero-1.jpg"?' width="1600" height="1066"':' width="1200" height="1800"';
+    return '<img src="'+shot.src+'" alt="'+esc(alt)+'"'+dims+' loading="lazy" decoding="async" style="object-position:'+shot.pos+'">';
   }
 
   function card(x){
@@ -791,10 +872,10 @@ fetch("/api/catalog").then(function(r){if(!r.ok)throw new Error("catalog");retur
   function go(k,c){view={k:k,c:c};draw();shut();toCat()}
 
   function nav(){
-    var h='<h4>Sets</h4><button class="m" data-k="set" data-c="">Tous les sets</button>';
-    var cs=uniq("set");if(cs.length)h+='<h4>Collections</h4>'+cs.map(function(c){return '<button class="m" data-k="set" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
-    h+='<h4>Sur mesure</h4><a href="/personnalisation.html" class="cl">Personnalisation</a>';
-    h+='<h4>Accessoires</h4><button class="m" data-k="acc" data-c="">Tous les accessoires</button>'+uniq("acc").map(function(c){return '<button class="m" data-k="acc" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
+    var h='<span class="drawer-title">Sets</span><button class="m" data-k="set" data-c="">Tous les sets</button>';
+    var cs=uniq("set");if(cs.length)h+='<span class="drawer-title">Collections</span>'+cs.map(function(c){return '<button class="m" data-k="set" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
+    h+='<span class="drawer-title">Sur mesure</span><a href="/personnalisation" class="cl">Personnalisation</a>';
+    h+='<span class="drawer-title">Accessoires</span><button class="m" data-k="acc" data-c="">Tous les accessoires</button>'+uniq("acc").map(function(c){return '<button class="m" data-k="acc" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join("");
     $("dnav").innerHTML=h;
     [].forEach.call($("dnav").querySelectorAll(".cl"),function(a){a.addEventListener("click",shut)});
   }
@@ -812,9 +893,9 @@ fetch("/api/catalog").then(function(r){if(!r.ok)throw new Error("catalog");retur
     $("feat").hidden=!f.length;$("ft").textContent="Collection "+FEATURED;$("fgrid").innerHTML=f.map(card).join("");
   }
 
-  function openMenu(){$("drawer").classList.add("on");$("veil").classList.add("on")}
-  function openCart(){if($("vpay").hidden)step("cart");renderCart();$("cart").classList.add("on");$("veil").classList.add("on")}
-  function shut(){["drawer","cart"].forEach(function(i){$(i).classList.remove("on")});$("veil").classList.remove("on")}
+  function openMenu(){var d=$("drawer");d.inert=false;d.removeAttribute("aria-hidden");d.classList.add("on");$("veil").classList.add("on")}
+  function openCart(){if($("vpay").hidden)step("cart");renderCart();var c=$("cart");c.inert=false;c.removeAttribute("aria-hidden");c.classList.add("on");$("veil").classList.add("on")}
+  function shut(e){var back=null,anchor=e&&e.currentTarget&&e.currentTarget.getAttribute&&String(e.currentTarget.getAttribute("href")||"").charAt(0)==="#";["drawer","cart"].forEach(function(i){var el=$(i);el.classList.remove("on");if(el.contains(document.activeElement)){back=i==="drawer"?"open":"cbtn";document.activeElement.blur()}el.setAttribute("aria-hidden","true");el.inert=true});$("veil").classList.remove("on");if(back&&!anchor&&$(back))$(back).focus({preventScroll:true})}
 
   $("open").onclick=openMenu;$("shut").onclick=shut;$("cshut").onclick=shut;$("veil").onclick=shut;$("cbtn").onclick=openCart;
   [].forEach.call(document.querySelectorAll(".cl"),function(a){a.addEventListener("click",shut)});
@@ -1166,7 +1247,7 @@ fetch("/api/catalog").then(function(r){if(!r.ok)throw new Error("catalog");retur
   var retOrder=spq.get("orderId"),retPi=spq.get("payment_intent"),retStatus=spq.get("redirect_status");
   if(retOrder&&/^\d{13}-[0-9a-f]{8}$/.test(retOrder)&&retPi){
     try{history.replaceState(null,"",location.pathname+location.hash)}catch(e){}
-    pending={orderId:retOrder};$("cart").classList.add("on");$("veil").classList.add("on");step("pay");$("ptot").textContent="—";$("paybtn").hidden=true;
+    pending={orderId:retOrder};var c=$("cart");c.inert=false;c.removeAttribute("aria-hidden");c.classList.add("on");$("veil").classList.add("on");step("pay");$("ptot").textContent="—";$("paybtn").hidden=true;
     if(retStatus==="failed"){$("pback").hidden=false;say("Le paiement a échoué ou a été annulé. Vérifie ta carte et réessaie.")}
     else{$("pback").hidden=true;verify(0)}
   }
