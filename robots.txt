@@ -9,7 +9,7 @@ Disallow: /api/confirm
 Disallow: /api/webhook
 Disallow: /api/sizing-eligibility
 Disallow: /api/withdrawal
-Disallow: /cgv-2026-12-18.html
+Disallow: /cgv-2026-12-18
 Disallow: /products.json
 Disallow: /explore
 Disallow: /preview
