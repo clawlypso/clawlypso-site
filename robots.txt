@@ -1,0 +1,22 @@
+User-agent: *
+Allow: /
+Allow: /api/catalog
+Allow: /api/media/
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/checkout
+Disallow: /api/confirm
+Disallow: /api/webhook
+Disallow: /api/sizing-eligibility
+Disallow: /api/withdrawal
+Disallow: /cgv-2026-12-18.html
+Disallow: /products.json
+Disallow: /explore
+Disallow: /preview
+Disallow: /preview-atelier
+Disallow: /preview-atelier-noir
+Disallow: /preview-editorial
+Disallow: /preview-luxury
+Disallow: /preview-signature
+
+Sitemap: https://clawlypso.fr/sitemap.xml
