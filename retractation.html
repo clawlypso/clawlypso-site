@@ -351,7 +351,7 @@ footer a:hover{color:#fff}
   var today = new Date();
   dateEl.max = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
 
-  fetch("/products.json").then(function(r){ return r.json(); }).then(function(cat){
+  fetch("/api/catalog").then(function(r){ if(!r.ok) throw new Error("catalog"); return r.json(); }).catch(function(){ return fetch("/products.json").then(function(r){ return r.json(); }); }).then(function(cat){
     var acc = (cat.items || []).filter(function(it){ return it.k === "acc"; });
     sel.innerHTML = "";
     var placeholder = document.createElement("option");

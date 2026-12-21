@@ -543,10 +543,19 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
     <label class="fld">E-mail<input name="email" type="email" required maxlength="120" autocomplete="email"></label>
     <label class="fld">Téléphone (facultatif)<input name="phone" type="tel" maxlength="20" autocomplete="tel"></label>
     <label class="fld">Adresse<input name="address" required maxlength="120" autocomplete="street-address"></label>
+    <label class="fld">Complément d’adresse (facultatif)<input name="address2" maxlength="120" autocomplete="address-line2" placeholder="Appartement, étage, bâtiment, digicode…"></label>
     <label class="fld">Code postal<input name="zip" required maxlength="10" autocomplete="postal-code"></label>
     <label class="fld">Ville<input name="city" required maxlength="60" autocomplete="address-level2"></label>
     <label class="fld">Pays<input name="country" required maxlength="40" value="France" autocomplete="country-name"></label>
     <label class="cgv-chk"><input id="cgv-ok" type="checkbox"><span>J’ai lu et j’accepte les <a href="/cgv.html" target="_blank" rel="noopener">Conditions Générales de Vente</a>.<span class="cgv-sub">Les sets personnalisés sont confectionnés sur mesure et exclus du droit de rétractation (art. L. 221-28, 3° du Code de la consommation).</span></span></label>
+    <div class="kitnote" id="kit-elig-box" hidden style="border-color:rgba(229,164,178,0.55);color:var(--ivory)">
+      <div>Tu as déjà bénéficié de ton sizing kit offert. Tu peux renseigner directement tes tailles ou ajouter un sizing kit à ta commande.</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+        <button type="button" class="btn-primary cond tap" id="kit-elig-add" style="width:100%;font-size:16px">Ajouter un sizing kit à ma commande — 6,00 €</button>
+        <button type="button" class="btn-ghost cond tap" id="kit-elig-edit" style="width:100%;font-size:15px">Modifier mon panier pour renseigner mes tailles</button>
+      </div>
+    </div>
+    <div class="kitnote" id="kit-elig-added" hidden style="color:var(--ivory)"></div>
     <small id="fmsg" role="alert"></small>
     <button class="btn-primary cond tap" id="go" type="submit" style="width:100%;margin-top:14px"><span>Continuer vers le paiement</span><span class="arr" aria-hidden="true">→</span></button>
     <button class="lnk" id="fback" type="button">← Retour à ma commande</button>
@@ -587,7 +596,7 @@ dialog[open]{transition:opacity .24s var(--ease-out),transform .28s var(--ease-o
   </section>
 
   <div class="promise-strip">
-    <span>Sizing kit offert avec ton set</span>
+    <span>Sizing kit offert pour ta première commande</span>
     <span>Kit de pose complet inclus</span>
     <span>LIVRAISON AVEC SUIVI</span>
   </div>
@@ -688,21 +697,24 @@ Chaque set est fait à la main selon tes envies pour un résultat unique et pers
         <div class="lb-row"><span class="lb">Longueur</span><button type="button" class="mini-btn tap" id="shape-preview-btn" aria-expanded="false">Aperçu</button></div>
         <div class="lens" id="lens"></div>
         <div class="preview-slot" id="shape-preview-box" hidden><strong id="shape-preview-title">Aperçu des longueurs</strong><img id="shape-preview-img" alt="" loading="lazy" hidden><span id="shape-preview-fallback" hidden>Aucun aperçu disponible pour cette forme.</span></div>
-        <span class="lb">Tes tailles</span>
-        <div class="seg">
-          <button type="button" class="sg tap" id="m1" aria-pressed="true">J’ai mes tailles</button>
-          <button type="button" class="sg tap" id="m2" aria-pressed="false">Je n’ai pas mes tailles</button>
-        </div>
-        <div id="has">
-          <div class="units">
-            <label><input type="radio" name="unit" value="caps" checked> Numéros de capsules</label>
-            <label><input type="radio" name="unit" value="mm"> Millimètres</label>
-            <a class="mini-lnk" href="/tutoriel.html">Guide des tailles</a>
+        <div id="sizes-sec">
+          <span class="lb">Tes tailles</span>
+          <div class="kitnote" id="offer-banner" style="margin:0 0 10px">Sizing kit offert pour ta première commande (ou tant que tu n’en as pas encore reçu gratuitement)</div>
+          <div class="seg">
+            <button type="button" class="sg tap" id="m1" aria-pressed="true">Non, je connais déjà mes tailles.</button>
+            <button type="button" class="sg tap" id="m2" aria-pressed="false">Oui, je souhaite recevoir mon sizing kit offert.</button>
           </div>
-          <div class="tuto-box" id="size-tuto-box" hidden></div>
-          <div id="grid10"></div>
+          <div id="has">
+            <div class="units">
+              <label><input type="radio" name="unit" value="caps" checked> Numéros de capsules</label>
+              <label><input type="radio" name="unit" value="mm"> Millimètres</label>
+              <a class="mini-lnk" href="/tutoriel.html">Guide des tailles</a>
+            </div>
+            <div class="tuto-box" id="size-tuto-box" hidden></div>
+            <div id="grid10"></div>
+          </div>
+          <div class="kitnote" id="no" hidden>Le sizing kit est offert une seule fois par cliente : ce droit est consommé uniquement lorsque tu bénéficies d’un sizing kit gratuit dans une commande payée. Si tu commandes sans sizing kit gratuit (ou choisis « Non, je connais déjà mes tailles. »), tu conserves cet avantage pour une commande ultérieure. Tu essaies le kit, puis tu m’envoies tes tailles. Une fois ton sizing kit gratuit attribué, le sizing kit reste disponible au tarif de 6,00 €.</div>
         </div>
-        <div class="kitnote" id="no" hidden>Un sizing kit est offert et ajouté à ta commande avec ce set. Tu l’essaies, puis tu m’envoies tes tailles.</div>
         <span class="lb">Une demande ? (facultatif)</span>
         <textarea id="req" maxlength="300" rows="2" placeholder="Couleur, détail, modèle…" style="width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg);color:var(--ivory)"></textarea>
         <div class="live-summary" id="live-summary"></div>
@@ -716,7 +728,7 @@ Chaque set est fait à la main selon tes envies pour un résultat unique et pers
 </dialog>
 
 <script>
-fetch("/products.json").then(function(r){return r.json()}).then(function(C){
+fetch("/api/catalog").then(function(r){if(!r.ok)throw new Error("catalog");return r.json()}).catch(function(){return fetch("/products.json").then(function(r){return r.json()})}).then(function(C){
   var LINK=C.contact,SHAPES=C.shapes,LENGTHS=C.lengths,SHAPE_LENGTHS=C.shapeLengths||{"Amande":["XS","S","M","L"],"Carré":["XS","M","L","XL"],"Stiletto":["M","L","XL"],"Rond":["L"]},FEATURED=C.featured,ITEMS=C.items.filter(function(x){return x.id!=="joker"}),SHIP=C.shipping.price;
   var FINGERS=["Pouce","Index","Majeur","Annul.","Auric."],HANDS=["Main gauche","Main droite"];
   var $=function(i){return document.getElementById(i)};
@@ -746,7 +758,7 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
   ITEMS.forEach(function(x,i){x.i=i});
   var uniq=function(k){return ITEMS.filter(function(x){return x.k===k&&x.c}).map(function(x){return x.c}).filter(function(v,i,a){return a.indexOf(v)===i})};
   var spq=new URLSearchParams(location.search);
-  var view={k:spq.get("k")==="acc"?"acc":"set",c:spq.get("c")||""},mode="0",cur=null,sel={},adding=false;
+  var view={k:spq.get("k")==="acc"?"acc":"set",c:spq.get("c")||""},mode="0",cur=null,sel={},adding=false,editingCartId=null;
 
   function ph(x){
     if(x.img)return '<img src="'+esc(x.img)+'" alt="'+esc(x.n)+'">';
@@ -841,13 +853,16 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
   }
   function filled(){return [].every.call(document.querySelectorAll(".sz"),function(i){return i.value.trim()})}
   function check(){
-    var set=cur.k==="set"&&cur.p,ok=true,h="";
-    if(set){
+    var set=cur.k==="set"&&cur.p,sk=cur.id==="sizing-kit",ok=true,h="";
+    if(set||sk){
       if(!sel.len||allowedLens(sel.shape).indexOf(sel.len)<0){sel.len="";ok=false;h="Choisis une longueur."}
-      else if(sel.mode==="has"&&!filled()){ok=false;h="Renseigne tes 10 tailles, ou choisis « Je n’ai pas mes tailles »."}
-      $("live-summary").textContent=[sel.shape,sel.len||"Longueur à choisir",sel.mode==="kit"?"Sizing kit offert":"Tes 10 mesures"].join(" · ");
+      else if(set&&sel.mode==="has"&&!filled()){ok=false;h="Renseigne tes 10 tailles, ou choisis « Oui, je souhaite recevoir mon sizing kit offert. »."}
+      var modeLabel=sel.mode==="kit"?(cartHasPaidKit()?"Avec sizing kit (6,00 €)":"Sizing kit offert"):"Tes 10 mesures";
+      $("live-summary").textContent=(set
+        ?[sel.shape,sel.len||"Longueur à choisir",modeLabel]
+        :[sel.shape,sel.len||"Longueur à choisir"]).join(" · ");
     }
-    $("add").disabled=!ok||adding;$("hint").textContent=h;$("add").textContent="Ajouter à la commande — "+money(cur.p);
+    $("add").disabled=!ok||adding;$("hint").textContent=h;$("add").textContent=(editingCartId?"Mettre à jour — ":"Ajouter à la commande — ")+money(cur.p);
   }
   var SHAPE_PREVIEW={
     "Amande":"/img/shape-amande.png",
@@ -863,17 +878,39 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
     if(src){img.src=src;img.alt="Aperçu des longueurs pour la forme "+s;img.hidden=false;fb.hidden=true}
     else{img.removeAttribute("src");img.alt="";img.hidden=true;fb.hidden=false}
   }
-  function openItem(i){
-    var x=ITEMS[i];cur=x;adding=false;var set=x.k==="set",quote=set&&!x.p;
+  function openItem(i,editItem){
+    var x=ITEMS[i];cur=x;adding=false;editingCartId=editItem?String(editItem.id):null;
+    var set=x.k==="set",sk=x.id==="sizing-kit",quote=set&&!x.p;
     $("dimg").innerHTML=ph(x);$("dn").textContent=x.n;$("dp").textContent=price(x.p);
-    $("dd").hidden=set;$("dd").textContent=set?"":(x.d||"Fait main.");
-    $("opts").hidden=!(set&&x.p);$("quote").hidden=!quote;$("add").hidden=quote;
+    $("dd").hidden=set&&!x.d;$("dd").textContent=x.d||(set?"":"Fait main.");
+    $("opts").hidden=!((set&&x.p)||sk);$("sizes-sec").hidden=!set;$("quote").hidden=!quote;$("add").hidden=quote;
     $("dl").innerHTML=set?"<li>Kit de pose inclus</li><li>LIVRAISON AVEC SUIVI, frais indiqués à la commande</li>":"<li>LIVRAISON AVEC SUIVI, frais indiqués à la commande</li>";
-    sel={shape:SHAPES[0],len:"",mode:"has",unit:"caps"};
-    [].forEach.call(document.querySelectorAll(".sz"),function(e){e.value=""});$("req").value="";
+    var initMode="has",initUnit="caps";
+    if(editItem&&set){
+      initMode=editItem.mode==="paid_kit"||editItem.mode==="kit"?"kit":"has";
+      initUnit=editItem.unit==="mm"?"mm":"caps";
+    }
+    sel={
+      shape:(editItem&&SHAPES.indexOf(editItem.shape)>-1)?editItem.shape:SHAPES[0],
+      len:(editItem&&editItem.len)?editItem.len:"",
+      mode:initMode,
+      unit:initUnit
+    };
+    [].forEach.call(document.querySelectorAll(".sz"),function(e,idx){
+      if(editItem&&editItem.mode==="has"&&Array.isArray(editItem.sz)){
+        var hi=Math.floor(idx/5),fi=idx%5;
+        e.value=(editItem.sz[hi]&&editItem.sz[hi][fi])||"";
+      }else{e.value=""}
+    });
+    $("req").value=(editItem&&editItem.req)||"";
     $("shape-preview-box").hidden=true;$("shape-preview-btn").setAttribute("aria-expanded","false");
-    document.querySelector('input[name="unit"][value="caps"]').checked=true;
-    shapesRender();lens();renderShapePreview();setMode("has");
+    var unitEl=document.querySelector('input[name="unit"][value="'+initUnit+'"]');if(unitEl)unitEl.checked=true;
+    if($("offer-banner")){
+      $("offer-banner").textContent=cartHasPaidKit()
+        ?"Sizing kit à 6,00 € déjà dans ton panier (tailles à envoyer après réception)"
+        :"Sizing kit offert pour ta première commande (ou tant que tu n’en as pas encore reçu gratuitement)";
+    }
+    shapesRender();lens();renderShapePreview();setMode(initMode);
     $("dlg").showModal();$("dlg").scrollTop=0;
   }
 
@@ -883,64 +920,174 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
   $("m1").onclick=function(){setMode("has")};$("m2").onclick=function(){setMode("kit")};
   document.querySelectorAll('input[name="unit"]').forEach(function(r){r.onchange=function(){sel.unit=r.value}});
   $("grid10").addEventListener("input",check);
-  $("close").onclick=function(){adding=false;$("dlg").close()};
-  $("dlg").onclick=function(e){if(e.target===$("dlg")){adding=false;$("dlg").close()}};
+  $("close").onclick=function(){adding=false;editingCartId=null;$("dlg").close()};
+  $("dlg").onclick=function(e){if(e.target===$("dlg")){adding=false;editingCartId=null;$("dlg").close()}};
 
   /* panier */
   var cart=[];try{cart=JSON.parse(localStorage.getItem("cl_cart")||"[]")}catch(e){cart=[]}
   function save(){try{localStorage.setItem("cl_cart",JSON.stringify(cart))}catch(e){}}
+  function cartHasPaidKit(){return cart.some(function(it){return it&&it.pid==="sizing-kit"})}
+  function cartHasFreeKit(){return cart.some(function(it){return it&&it.k==="set"&&it.mode==="kit"})}
+  function syncPaidKitModes(){
+    var hasPaid=cartHasPaidKit(),changed=false;
+    cart.forEach(function(it){
+      if(it&&it.k==="set"){
+        if(hasPaid&&it.mode==="kit"){it.mode="paid_kit";changed=true}
+        else if(!hasPaid&&it.mode==="paid_kit"){it.mode="kit";changed=true}
+      }
+    });
+    if(changed)save();
+  }
   function lines(it){
-    if(it.k!=="set")return["Accessoire"];
+    if(it.k!=="set"){
+      if(it.shape&&it.len){
+        var al=[it.shape+" · "+it.len.toLowerCase()];
+        if(it.req)al.push("Demande : "+it.req);
+        return al;
+      }
+      return["Accessoire"];
+    }
     var l=[it.shape+" · "+it.len.toLowerCase()];
     if(it.mode==="kit")l.push("Sizing kit offert (tailles à donner après)");
+    else if(it.mode==="paid_kit")l.push("Avec sizing kit payant (tailles à donner après)");
     else{l.push("Tailles en "+(it.unit==="mm"?"millimètres":"numéros de capsules"));
     it.sz.forEach(function(h,i){l.push((i?"Main droite : ":"Main gauche : ")+h.join(" · "))})}
     if(it.req)l.push("Demande : "+it.req);
     return l;
   }
   function renderCart(){
+    syncPaidKitModes();
     var t=cart.reduce(function(s,it){return s+it.p},0),sh=cart.length?SHIP:0;
     $("cbody").innerHTML=cart.length?cart.map(function(it){
-      return '<div class="ci"><div class="cn"><b>'+esc(it.n)+'</b><div class="cd">'+lines(it).map(esc).join("<br>")+'</div></div><div class="cr"><span class="tabular">'+money(it.p)+'</span><button data-r="'+esc(it.id)+'">Retirer</button></div></div>'
+      var editBtn=it.k==="set"?'<button type="button" data-e="'+esc(it.id)+'">Modifier</button>':"";
+      return '<div class="ci"><div class="cn"><b>'+esc(it.n)+'</b><div class="cd">'+lines(it).map(esc).join("<br>")+'</div></div><div class="cr"><span class="tabular">'+money(it.p)+'</span>'+editBtn+'<button type="button" data-r="'+esc(it.id)+'">Retirer</button></div></div>'
     }).join(""):'<p class="empty">Ta commande est vide.</p>';
     $("tot").textContent=money(t);$("shl").textContent=C.shipping.label;$("shp").textContent=money(sh);$("gt").textContent=money(t+sh);
     $("bd").hidden=!cart.length;$("bd").textContent=cart.length;
     if(!$("cbody").hidden)$("cf").hidden=!cart.length;
   }
-  $("cbody").onclick=function(e){var b=e.target.closest("button[data-r]");if(!b)return;cart=cart.filter(function(it){return String(it.id)!==b.dataset.r});save();renderCart()};
+  $("cbody").onclick=function(e){
+    var eb=e.target.closest("button[data-e]");
+    if(eb){
+      var editIt=cart.find(function(it){return String(it.id)===eb.dataset.e});
+      if(editIt){
+        var prodIdx=ITEMS.findIndex(function(x){return x.id===editIt.pid});
+        if(prodIdx>-1){shut();openItem(prodIdx,editIt)}
+      }
+      return;
+    }
+    var b=e.target.closest("button[data-r]");if(!b)return;
+    cart=cart.filter(function(it){return String(it.id)!==b.dataset.r});
+    syncPaidKitModes();save();renderCart();
+  };
   $("add").onclick=function(){
     if(this.disabled||adding)return;
     adding=true;this.disabled=true;
-    var it={id:Date.now()+"-"+cart.length,pid:cur.id,n:cur.n,p:cur.p,k:cur.k};
-    if(cur.k==="set"){
-      it.shape=sel.shape;it.len=sel.len;it.mode=sel.mode;it.req=$("req").value.trim().slice(0,300);
-      if(sel.mode==="has"){it.unit=sel.unit;it.sz=HANDS.map(function(h,hi){return FINGERS.map(function(f,fi){return $("s"+hi+fi).value.trim().slice(0,5)})})}
+    var wasEditing=Boolean(editingCartId);
+    var it={id:editingCartId||(Date.now()+"-"+cart.length),pid:cur.id,n:cur.n,p:cur.p,k:cur.k};
+    if(cur.k==="set"||cur.id==="sizing-kit"){
+      it.shape=sel.shape;it.len=sel.len;it.req=$("req").value.trim().slice(0,300);
+      if(cur.k==="set"){
+        if(sel.mode==="has"){
+          it.mode="has";it.unit=sel.unit;it.sz=HANDS.map(function(h,hi){return FINGERS.map(function(f,fi){return $("s"+hi+fi).value.trim().slice(0,5)})});
+        }else{
+          it.mode=cartHasPaidKit()?"paid_kit":"kit";
+        }
+      }
     }
-    cart.push(it);save();
-    $("add").textContent="Ajouté au panier ✓";
+    if(wasEditing){
+      var idx=cart.findIndex(function(x){return String(x.id)===editingCartId});
+      if(idx>-1)cart[idx]=it;else cart.push(it);
+    }else{cart.push(it)}
+    editingCartId=null;syncPaidKitModes();save();
+    $("add").textContent=wasEditing?"Mis à jour ✓":"Ajouté au panier ✓";
     setTimeout(function(){adding=false;$("dlg").close();openCart()},180);
   };
 
   /* paiement Stripe & CGV */
   var pending=null,stripeInst=null,stripeKey="",elements=null,paymentEl=null,submitting=false,paying=false;
-  var CGV_VERSION="2026-12-18";
+  try{var sp=JSON.parse(localStorage.getItem("cl_pending")||"null");if(sp&&sp.orderId&&sp.checkoutToken)pending=sp}catch(e){pending=null}
+  function savePending(p){pending=p;try{if(p&&p.orderId&&p.checkoutToken)localStorage.setItem("cl_pending",JSON.stringify({orderId:p.orderId,checkoutToken:p.checkoutToken}));else localStorage.removeItem("cl_pending")}catch(e){}}
+  var eligState={email:"",eligible:true,checking:false},eligTimer=null;
+  var CGV_VERSION="2026-12-21";
+  function updateKitEligUI(){
+    var box=$("kit-elig-box"),go=$("go");
+    var needsResolution=!eligState.eligible&&!cartHasPaidKit()&&cartHasFreeKit();
+    box.hidden=!needsResolution;
+    var skProd=ITEMS.find(function(x){return x.id==="sizing-kit"});
+    if($("kit-elig-add")&&skProd)$("kit-elig-add").textContent="Ajouter un sizing kit à ma commande — "+money(skProd.p);
+    if(needsResolution){go.disabled=true}else if(!submitting){go.disabled=false}
+  }
+  function checkEmailEligibility(email,cb){
+    var norm=String(email||"").trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(norm)){
+      eligState={email:norm,eligible:true,checking:false};updateKitEligUI();if(cb)cb(true);return;
+    }
+    eligState.checking=true;
+    fetch("/api/sizing-eligibility",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:norm})})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"");return j})})
+      .then(function(j){
+        eligState={email:norm,eligible:j.eligible!==false,checking:false};
+        if(!eligState.eligible&&cartHasPaidKit())syncPaidKitModes();
+        updateKitEligUI();
+        if(cb)cb(eligState.eligible);
+      })
+      .catch(function(){eligState.checking=false;if(cb)cb(true)});
+  }
   function step(v){
     var m={cart:["cbody","cf"],form:["vform"],pay:["vpay"],done:["vdone"]}[v];
     ["cbody","cf","vform","vpay","vdone"].forEach(function(i){$(i).hidden=m.indexOf(i)<0});
     if(v==="cart")$("cf").hidden=!cart.length;
+    if(v==="form"){
+      if($("kit-elig-added"))$("kit-elig-added").hidden=true;
+      var emEl=$("vform").elements.email;
+      if(emEl&&emEl.value.trim())checkEmailEligibility(emEl.value);
+      else updateKitEligUI();
+    }
   }
   function say(m){$("pmsg").textContent=m||""}
   $("tocheck").onclick=function(){step("form")};
   $("fback").onclick=function(){step("cart")};
   $("pback").onclick=function(){if(paying)return;$("fmsg").textContent="";step("form")};
+  $("vform").elements.email.addEventListener("blur",function(){checkEmailEligibility(this.value)});
+  $("vform").elements.email.addEventListener("input",function(){
+    var v=this.value;clearTimeout(eligTimer);$("fmsg").textContent="";
+    eligTimer=setTimeout(function(){checkEmailEligibility(v)},350);
+  });
+  $("kit-elig-edit").onclick=function(){step("cart");renderCart()};
+  $("kit-elig-add").onclick=function(){
+    var skProd=ITEMS.find(function(x){return x.id==="sizing-kit"});
+    if(!skProd)return;
+    if(!cartHasPaidKit()){
+      var refSet=cart.find(function(it){return it&&it.k==="set"&&(it.mode==="kit"||it.mode==="paid_kit")})||cart.find(function(it){return it&&it.k==="set"});
+      var defShape=(refSet&&SHAPES.indexOf(refSet.shape)>-1)?refSet.shape:SHAPES[0];
+      var ls=allowedLens(defShape);
+      var defLen=(refSet&&ls.indexOf(refSet.len)>-1)?refSet.len:ls[0];
+      cart.push({id:Date.now()+"-"+cart.length,pid:skProd.id,n:skProd.n,p:skProd.p,k:skProd.k,shape:defShape,len:defLen,req:""});
+    }
+    cart.forEach(function(it){if(it&&it.k==="set"&&it.mode==="kit")it.mode="paid_kit"});
+    save();renderCart();updateKitEligUI();
+    var newTotal=cart.reduce(function(s,it){return s+it.p},0)+SHIP;
+    if($("kit-elig-added")){$("kit-elig-added").textContent="Sizing kit ("+money(skProd.p)+") ajouté à ta commande. Nouveau total : "+money(newTotal)+".";$("kit-elig-added").hidden=false}
+  };
   $("vform").onsubmit=function(e){e.preventDefault();pay()};
   function pay(){
     if(submitting)return;
     if(!$("cgv-ok").checked){$("fmsg").textContent="Accepte les Conditions Générales de Vente pour continuer.";return}
-    var f=$("vform"),b=$("go"),g=function(n){return f.elements[n].value};submitting=true;b.disabled=true;$("fmsg").textContent="";
-    var body={items:cart.map(function(it){return{id:it.pid,shape:it.shape,len:it.len,mode:it.mode,unit:it.unit,sz:it.sz,req:it.req}}),customer:{name:g("fullname"),email:g("email"),phone:g("phone"),address:g("address"),zip:g("zip"),city:g("city"),country:g("country")},cgv:{accepted:true,version:CGV_VERSION}};
-    if(pending&&pending.orderId&&pending.checkoutToken){body.existingOrderId=pending.orderId;body.existingCheckoutToken=pending.checkoutToken}
-    fetch("/api/checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Erreur");return j})}).then(function(j){pending=j;say("");$("ptot").textContent=money(j.total);step("pay");mount(j)}).catch(function(e){$("fmsg").textContent=e.message}).then(function(){submitting=false;b.disabled=false});
+    var f=$("vform"),b=$("go"),g=function(n){return f.elements[n].value};
+    submitting=true;b.disabled=true;$("fmsg").textContent="";
+    checkEmailEligibility(g("email"),function(isElig){
+      if(!isElig&&!cartHasPaidKit()&&cartHasFreeKit()){
+        submitting=false;updateKitEligUI();return;
+      }
+      if(!isElig&&cartHasPaidKit())syncPaidKitModes();
+      var body={items:cart.map(function(it){return{id:it.pid,shape:it.shape,len:it.len,mode:it.mode,unit:it.unit,sz:it.sz,req:it.req}}),customer:{name:g("fullname"),email:g("email"),phone:g("phone"),address:g("address"),address2:g("address2"),zip:g("zip"),city:g("city"),country:g("country")},cgv:{accepted:true,version:CGV_VERSION}};
+      if(pending&&pending.orderId&&pending.checkoutToken){body.existingOrderId=pending.orderId;body.existingCheckoutToken=pending.checkoutToken}
+      fetch("/api/checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok){var err=new Error(j.error||"Erreur");err.code=j.code;throw err}return j})}).then(function(j){savePending(j);say("");$("ptot").textContent=money(j.total);step("pay");mount(j)}).catch(function(e){
+        if(e&&e.code==="FREE_KIT_INELIGIBLE"){eligState.eligible=false;updateKitEligUI();$("fmsg").textContent=""}
+        else{$("fmsg").textContent=e.message}
+      }).then(function(){submitting=false;updateKitEligUI()});
+    });
   }
   function sdk(cb){if(window.Stripe)return cb();var s=document.createElement("script");s.src="https://js.stripe.com/v3/";s.onload=cb;s.onerror=function(){say("Impossible de charger le paiement. Recharge la page.")};document.head.appendChild(s)}
   function mount(j){
@@ -993,12 +1140,12 @@ fetch("/products.json").then(function(r){return r.json()}).then(function(C){
     say("Vérification du paiement…");
     fetch("/api/confirm",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({orderId:pending.orderId})}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"Erreur");return j})}).then(function(j){
       if(j.paid)fin();
-      else if(j.canceled){pending=null;say("Cette tentative de paiement a été annulée. Tu peux réessayer.");$("pback").hidden=false;paying=false}
+      else if(j.canceled){savePending(null);say("Cette tentative de paiement a été annulée. Tu peux réessayer.");$("pback").hidden=false;paying=false}
       else if(n<4)setTimeout(function(){verify(n+1)},1500);
       else{say("Ton paiement est en cours de vérification. Ne paie pas deux fois : je te recontacte.");paying=false}
     }).catch(function(){say("Vérification impossible. Ne paie pas deux fois : je te recontacte.");paying=false});
   }
-  function fin(){paying=false;$("oid").textContent=pending.orderId.slice(-8).toUpperCase();pending=null;cart=[];save();renderCart();step("done")}
+  function fin(){paying=false;$("oid").textContent=pending.orderId.slice(-8).toUpperCase();savePending(null);cart=[];save();renderCart();step("done")}
   $("dclose").onclick=function(){step("cart");shut()};
 
   document.querySelectorAll(".go").forEach(function(a){a.href=LINK;a.target="_blank";a.rel="noopener"});

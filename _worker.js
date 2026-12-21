@@ -16,7 +16,7 @@ const ADMIN_EMAIL = "clawlypso@gmail.com";
 const MAX_PERM_EMAIL_ATTEMPTS = 3;
 const ID_RE = /^\d{13}-[0-9a-f]{8}$/;
 const WEBHOOK_TOLERANCE_SEC = 300;
-const CURRENT_CGV_VERSION = "2026-12-18";
+const CURRENT_CGV_VERSION = "2026-12-21";
 const BLOCKED_PREFIXES = [
   "/explore",
   "/preview",
@@ -39,6 +39,11 @@ const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, header
 const enc = new TextEncoder();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const MEDIA_ID_RE = /^[a-z0-9-]{8,64}$/;
+const PRODUCT_ID_RE = /^[a-z0-9][a-z0-9-]{0,59}$/;
+const ALLOWED_IMG_URL_RE = /^(\/api\/media\/[a-z0-9-]{8,64}|\/img\/[a-zA-Z0-9._-]+)$/;
+const MAX_MEDIA_BYTES = 2 * 1024 * 1024;
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -46,6 +51,9 @@ export default {
       return new Response("Not found", { status: 404, headers: { "cache-control": "no-store", "x-robots-tag": "noindex" } });
     }
     try {
+      if (url.pathname === "/api/catalog" && req.method === "GET") return await publicCatalog(req, env);
+      if (url.pathname.startsWith("/api/media/") && req.method === "GET") return await serveMedia(url.pathname.slice("/api/media/".length), env);
+      if (url.pathname === "/api/sizing-eligibility" && req.method === "POST") return await sizingEligibility(req, env);
       if (url.pathname === "/api/checkout" && req.method === "POST") return await checkout(req, env);
       if (url.pathname === "/api/confirm" && req.method === "POST") return await confirmPay(req, env);
       if (url.pathname === "/api/webhook" && req.method === "POST") return await stripeWebhook(req, env);
@@ -59,9 +67,479 @@ export default {
   },
 };
 
-async function catalog(env, req) {
+async function baseCatalog(env, req) {
   const r = await env.ASSETS.fetch(new Request(new URL("/products.json", req.url)));
   return r.json();
+}
+
+async function catalog(env, req) {
+  const fallback = await baseCatalog(env, req);
+  if (env && env.ORDERS) {
+    try {
+      const raw = await env.ORDERS.get("catalog:data");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.items) && parsed.items.length) {
+          return {
+            contact: parsed.contact || fallback.contact,
+            shipping: parsed.shipping || fallback.shipping,
+            shapes: Array.isArray(parsed.shapes) && parsed.shapes.length ? parsed.shapes : fallback.shapes,
+            lengths: Array.isArray(parsed.lengths) && parsed.lengths.length ? parsed.lengths : fallback.lengths,
+            shapeLengths: parsed.shapeLengths && typeof parsed.shapeLengths === "object" ? parsed.shapeLengths : fallback.shapeLengths,
+            featured: typeof parsed.featured === "string" ? parsed.featured : fallback.featured,
+            items: parsed.items,
+          };
+        }
+      }
+    } catch {}
+  }
+  return fallback;
+}
+
+async function publicCatalog(req, env) {
+  const cat = await catalog(env, req);
+  return json({
+    ...cat,
+    items: (cat.items || []).filter((it) => it && !it.hidden),
+  });
+}
+
+function sniffImageMime(bytes) {
+  if (!bytes || bytes.length < 12) return null;
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+    return "image/webp";
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return "image/jpeg";
+  }
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return "image/png";
+  }
+  return null;
+}
+
+async function serveMedia(id, env) {
+  if (!env || !env.ORDERS || !MEDIA_ID_RE.test(id || "")) {
+    return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  }
+  if (typeof env.ORDERS.getWithMetadata === "function") {
+    const res = await env.ORDERS.getWithMetadata("img:" + id, "arrayBuffer");
+    if (!res || !res.value) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+    const bytes = new Uint8Array(res.value);
+    const mime = (res.metadata && res.metadata.contentType) || sniffImageMime(bytes) || "application/octet-stream";
+    if (!["image/webp", "image/jpeg", "image/png"].includes(mime)) {
+      return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+    }
+    return new Response(bytes, {
+      status: 200,
+      headers: {
+        "content-type": mime,
+        "cache-control": "public, max-age=31536000, immutable",
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
+  const raw = await env.ORDERS.get("img:" + id);
+  if (!raw) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
+  let obj;
+  try { obj = JSON.parse(raw); } catch { return new Response("Not found", { status: 404 }); }
+  const binStr = atob(obj.data || "");
+  const bytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+  const mime = sniffImageMime(bytes) || obj.contentType || "image/webp";
+  return new Response(bytes, {
+    status: 200,
+    headers: {
+      "content-type": mime,
+      "cache-control": "public, max-age=31536000, immutable",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+function validateCatalogInput(input, fallback) {
+  if (!input || typeof input !== "object" || !Array.isArray(input.items)) bad("Catalogue invalide.");
+  if (!input.items.length || input.items.length > 100) bad("Le catalogue doit contenir entre 1 et 100 produits.");
+  const seen = new Set();
+  const items = [];
+  for (const raw of input.items) {
+    if (!raw || typeof raw !== "object") bad("Produit invalide.");
+    const id = clean(raw.id, 60).toLowerCase();
+    if (!PRODUCT_ID_RE.test(id)) bad("Identifiant produit invalide : " + (id || "(vide)"));
+    if (seen.has(id)) bad("Identifiant produit en double : " + id);
+    seen.add(id);
+    const n = clean(raw.n, 80);
+    if (!n) bad("Chaque produit doit avoir un nom.");
+    const k = raw.k === "acc" ? "acc" : (raw.k === "set" ? "set" : "");
+    if (!k) bad("Type de produit invalide pour " + n);
+    const pNum = Number(String(raw.p ?? "").replace(",", "."));
+    if (!Number.isFinite(pNum) || pNum < 0 || pNum > 5000) bad("Prix invalide pour " + n);
+    const p = Math.round(pNum * 100) / 100;
+    const c = clean(raw.c, 40);
+    const s = clean(raw.s, 4);
+    const d = clean(raw.d, 500);
+    const img = clean(raw.img, 120);
+    if (img && !ALLOWED_IMG_URL_RE.test(img)) bad("URL de photo invalide pour " + n);
+    const out = { id, k, n, p, c };
+    if (s) out.s = s;
+    if (d) out.d = d;
+    if (img) out.img = img;
+    if (raw.hidden === true) out.hidden = true;
+    items.push(out);
+  }
+  const sizingKit = items.find((x) => x.id === "sizing-kit");
+  if (!sizingKit || sizingKit.k !== "acc") {
+    bad("Le produit « sizing-kit » (type accessoire) doit rester présent dans le catalogue.");
+  }
+  const rawContact = clean(input.contact, 200);
+  const contact = rawContact && rawContact.startsWith("https://") ? rawContact : fallback.contact;
+  const rawShipLabel = clean(input.shipping && input.shipping.label, 60) || fallback.shipping.label;
+  const rawShipPrice = input.shipping && input.shipping.price !== undefined
+    ? Number(String(input.shipping.price).replace(",", "."))
+    : Number(fallback.shipping.price);
+  if (!Number.isFinite(rawShipPrice) || rawShipPrice < 0 || rawShipPrice > 100) {
+    bad("Frais de livraison invalides.");
+  }
+  const featured = clean(input.featured, 40);
+  return {
+    contact,
+    shipping: { label: rawShipLabel, price: Math.round(rawShipPrice * 100) / 100 },
+    shapes: fallback.shapes,
+    lengths: fallback.lengths,
+    shapeLengths: fallback.shapeLengths,
+    featured,
+    items,
+  };
+}
+
+function renderCatalogAdminPage(staging) {
+  const stagingBanner = staging
+    ? `<div class="stg"><b>ENVIRONNEMENT DE STAGING (white-shape-c6a8-staging)</b> — Données de test isolées.</div>`
+    : "";
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${staging ? "[STAGING] " : ""}Catalogue – Claw Lypso</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px 88px;color:#111;background:#fff}
+.nav{display:flex;gap:8px;margin:0 0 18px;border-bottom:1px solid #ddd;padding-bottom:12px;flex-wrap:wrap}
+.nav a{padding:8px 14px;text-decoration:none;color:#111;border:1px solid #ccc;font-size:14px;font-weight:600}
+.nav a.on{background:#111;color:#fff;border-color:#111}
+h1{font-size:22px;margin:0 0 6px}
+.lead{color:#555;font-size:14px;margin:0 0 16px;line-height:1.45}
+.stg{background:#fff8e1;border:2px solid #b26a00;color:#6d4100;padding:12px 14px;margin:0 0 18px;font-size:14px}
+.box{border:1px solid #ddd;padding:14px;margin:14px 0;background:#fafafa}
+.card{border:1px solid #ddd;padding:14px;margin:12px 0;background:#fff}
+.card.is-hidden{opacity:.62;background:#f7f7f7}
+.card-top{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start}
+@media(max-width:560px){.card-top{grid-template-columns:1fr}}
+.thumb{width:96px;height:112px;background:#efefef;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:12px;color:#666;text-align:center;padding:4px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.grid{display:grid;grid-template-columns:1fr 110px 130px;gap:8px}
+@media(max-width:560px){.grid{grid-template-columns:1fr 1fr}}
+label{display:block;font-size:12px;color:#555;margin-bottom:4px;font-weight:600}
+input[type=text],input[type=number],select,textarea{width:100%;padding:8px 10px;border:1px solid #bbb;font-size:15px;font-family:inherit;background:#fff}
+textarea{resize:vertical;min-height:58px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+button,.btn-lbl{padding:9px 13px;background:#111;color:#fff;border:0;cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+button.sec,.btn-lbl.sec{background:#fff;color:#111;border:1px solid #bbb}
+button.danger{background:#fff;color:#9e1b32;border:1px solid #e0a7b1}
+button:disabled{opacity:.5;cursor:not-allowed}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#222;margin:0;font-weight:500}
+.chk input{width:16px;height:16px}
+.meta{font-size:12px;color:#666}
+.msg{padding:10px 12px;margin:10px 0;font-size:14px;display:none}
+.msg.ok{display:block;background:#e8f5e9;border-left:3px solid #2e7d32;color:#1b5e20}
+.msg.err{display:block;background:#fdecea;border-left:3px solid #9e1b32;color:#6d0f23}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ddd;padding:12px 16px;display:flex;justify-content:center;gap:10px;align-items:center;z-index:20}
+.bar-in{width:100%;max-width:860px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{font-size:12px;color:#6d0f23;font-weight:600}
+</style></head><body>
+${stagingBanner}
+<nav class="nav"><a href="/admin">Commandes &amp; Rétractations</a><a href="/admin/catalogue" class="on">Catalogue &amp; Photos</a><a href="/" target="_blank" rel="noopener">Voir la boutique ↗</a></nav>
+<h1>Catalogue &amp; Photos</h1>
+<p class="lead">Modifie tes sets, prix, descriptions et ajoute tes photos directement depuis ton téléphone ou PC. Chaque photo est compressée automatiquement en WebP (max 1200 px) dans ton navigateur avant l’envoi. Clique sur <b>« Enregistrer le catalogue »</b> pour publier tes changements immédiatement (sans GitHub).</p>
+<div id="status" class="msg" role="status"></div>
+<div class="box" id="settings-box">
+  <div class="grid" style="grid-template-columns:1fr 1fr 120px">
+    <div><label for="cfg-featured">Collection mise en avant</label><input id="cfg-featured" type="text" maxlength="40" placeholder="Ex. Noël"></div>
+    <div><label for="cfg-ship-label">Libellé livraison</label><input id="cfg-ship-label" type="text" maxlength="60"></div>
+    <div><label for="cfg-ship-price">Livraison (€)</label><input id="cfg-ship-price" type="number" step="0.01" min="0" max="100"></div>
+  </div>
+</div>
+<div class="row" style="margin:14px 0">
+  <button type="button" id="add-set">+ Ajouter un set</button>
+  <button type="button" class="sec" id="add-acc">+ Ajouter un accessoire</button>
+</div>
+<div id="list"><p class="meta">Chargement du catalogue…</p></div>
+<div class="bar"><div class="bar-in"><span id="dirty" class="badge"></span><button type="button" id="save-btn">Enregistrer le catalogue</button></div></div>
+<script>
+(function(){
+  var cat = null, dirty = false, uploading = 0;
+  var listEl = document.getElementById("list");
+  var statusEl = document.getElementById("status");
+  var dirtyEl = document.getElementById("dirty");
+  var saveBtn = document.getElementById("save-btn");
+
+  function setStatus(txt, kind){
+    statusEl.textContent = txt || "";
+    statusEl.className = kind ? "msg " + kind : "msg";
+  }
+  function markDirty(){
+    dirty = true;
+    dirtyEl.textContent = "Modifications non enregistrées";
+  }
+  function clearDirty(){
+    dirty = false;
+    dirtyEl.textContent = "";
+  }
+  function fmtSize(n){
+    if (n >= 1024*1024) return (n/(1024*1024)).toFixed(1).replace(".",",") + " Mo";
+    return Math.max(1, Math.round(n/1024)) + " Ko";
+  }
+  function slugify(s){
+    var base = String(s||"produit").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40) || "produit";
+    var id = base, i = 2;
+    while (cat.items.some(function(x){ return x.id === id; })) { id = base + "-" + (i++); }
+    return id;
+  }
+
+  function compressImage(file){
+    return new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onerror = function(){ reject(new Error("Impossible de lire la photo.")); };
+      reader.onload = function(){
+        var img = new Image();
+        img.onerror = function(){ reject(new Error("Format d’image non pris en charge.")); };
+        img.onload = function(){
+          var max = 1200, w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          if (!w || !h) return reject(new Error("Image invalide."));
+          if (w > max || h > max) {
+            if (w >= h) { h = Math.round(h * max / w); w = max; }
+            else { w = Math.round(w * max / h); h = max; }
+          }
+          var canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          var webpUrl = canvas.toDataURL("image/webp", 0.82);
+          var jpegUrl = canvas.toDataURL("image/jpeg", 0.82);
+          var chosen = webpUrl.indexOf("data:image/webp") === 0 && webpUrl.length <= jpegUrl.length ? webpUrl : jpegUrl;
+          resolve({ dataUrl: chosen, outBytes: Math.round((chosen.split(",")[1] || "").length * 0.75) });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function uploadPhoto(file, idx, infoEl){
+    uploading++;
+    saveBtn.disabled = true;
+    infoEl.textContent = "Compression et envoi…";
+    compressImage(file).then(function(comp){
+      return fetch("/admin/api/media", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ dataUrl: comp.dataUrl }),
+      }).then(function(r){
+        return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || "Erreur d’envoi."); return { j: j, comp: comp }; });
+      });
+    }).then(function(res){
+      cat.items[idx].img = res.j.url;
+      markDirty();
+      render();
+      setStatus("Photo ajoutée (" + fmtSize(file.size) + " → " + fmtSize(res.comp.outBytes) + "). Pense à cliquer sur « Enregistrer le catalogue ».", "ok");
+    }).catch(function(err){
+      infoEl.textContent = "";
+      setStatus(err.message || "Erreur lors de l’ajout de la photo.", "err");
+    }).then(function(){
+      uploading = Math.max(0, uploading - 1);
+      saveBtn.disabled = uploading > 0;
+    });
+  }
+
+  function render(){
+    document.getElementById("cfg-featured").value = cat.featured || "";
+    document.getElementById("cfg-ship-label").value = (cat.shipping && cat.shipping.label) || "";
+    document.getElementById("cfg-ship-price").value = (cat.shipping && cat.shipping.price !== undefined) ? cat.shipping.price : 4.9;
+    listEl.innerHTML = "";
+    cat.items.forEach(function(it, idx){
+      var card = document.createElement("div");
+      card.className = "card" + (it.hidden ? " is-hidden" : "");
+
+      var top = document.createElement("div");
+      top.className = "card-top";
+
+      var thumb = document.createElement("div");
+      thumb.className = "thumb";
+      if (it.img) {
+        var im = document.createElement("img");
+        im.src = it.img;
+        im.alt = it.n || "";
+        thumb.appendChild(im);
+      } else {
+        thumb.textContent = "Aperçu par défaut";
+      }
+      top.appendChild(thumb);
+
+      var fields = document.createElement("div");
+      var grid = document.createElement("div");
+      grid.className = "grid";
+
+      var nWrap = document.createElement("div");
+      var nLbl = document.createElement("label"); nLbl.textContent = "Nom";
+      var nInp = document.createElement("input"); nInp.type = "text"; nInp.maxLength = 80; nInp.value = it.n || "";
+      nInp.oninput = function(){ it.n = this.value; markDirty(); };
+      nWrap.appendChild(nLbl); nWrap.appendChild(nInp);
+
+      var pWrap = document.createElement("div");
+      var pLbl = document.createElement("label"); pLbl.textContent = "Prix (€)";
+      var pInp = document.createElement("input"); pInp.type = "number"; pInp.step = "0.01"; pInp.min = "0"; pInp.value = it.p !== undefined ? it.p : 0;
+      pInp.oninput = function(){ it.p = this.value; markDirty(); };
+      pWrap.appendChild(pLbl); pWrap.appendChild(pInp);
+
+      var kWrap = document.createElement("div");
+      var kLbl = document.createElement("label"); kLbl.textContent = "Type";
+      var kSel = document.createElement("select");
+      [["set","Set"],["acc","Accessoire"]].forEach(function(pair){
+        var o = document.createElement("option"); o.value = pair[0]; o.textContent = pair[1];
+        if (it.k === pair[0]) o.selected = true;
+        kSel.appendChild(o);
+      });
+      if (it.id === "sizing-kit") kSel.disabled = true;
+      kSel.onchange = function(){ it.k = this.value; markDirty(); };
+      kWrap.appendChild(kLbl); kWrap.appendChild(kSel);
+
+      grid.appendChild(nWrap); grid.appendChild(pWrap); grid.appendChild(kWrap);
+      fields.appendChild(grid);
+
+      var row2 = document.createElement("div");
+      row2.className = "grid";
+      row2.style.gridTemplateColumns = "1fr 1fr";
+      row2.style.marginTop = "8px";
+      var cWrap = document.createElement("div");
+      var cLbl = document.createElement("label"); cLbl.textContent = "Collection (facultatif)";
+      var cInp = document.createElement("input"); cInp.type = "text"; cInp.maxLength = 40; cInp.value = it.c || "";
+      cInp.oninput = function(){ it.c = this.value; markDirty(); };
+      cWrap.appendChild(cLbl); cWrap.appendChild(cInp);
+      var idWrap = document.createElement("div");
+      var idLbl = document.createElement("label"); idLbl.textContent = "Identifiant";
+      var idMeta = document.createElement("div"); idMeta.className = "meta"; idMeta.style.padding = "9px 0";
+      idMeta.textContent = it.id + (it.id === "sizing-kit" ? " (protégé)" : "");
+      idWrap.appendChild(idLbl); idWrap.appendChild(idMeta);
+      row2.appendChild(cWrap); row2.appendChild(idWrap);
+      fields.appendChild(row2);
+
+      var dWrap = document.createElement("div");
+      dWrap.style.marginTop = "8px";
+      var dLbl = document.createElement("label"); dLbl.textContent = "Description (facultatif)";
+      var dInp = document.createElement("textarea"); dInp.maxLength = 500; dInp.placeholder = "Ex. Effet chrome bordeaux, strass faits main…"; dInp.value = it.d || "";
+      dInp.oninput = function(){ it.d = this.value; markDirty(); };
+      dWrap.appendChild(dLbl); dWrap.appendChild(dInp);
+      fields.appendChild(dWrap);
+
+      top.appendChild(fields);
+      card.appendChild(top);
+
+      var actions = document.createElement("div");
+      actions.className = "row";
+      var fileInfo = document.createElement("span");
+      fileInfo.className = "meta";
+
+      var upLbl = document.createElement("label");
+      upLbl.className = "btn-lbl";
+      upLbl.textContent = it.img ? "Changer la photo" : "Ajouter une photo";
+      var upInp = document.createElement("input");
+      upInp.type = "file"; upInp.accept = "image/*"; upInp.hidden = true;
+      upInp.onchange = function(){ if (this.files && this.files[0]) uploadPhoto(this.files[0], idx, fileInfo); };
+      upLbl.appendChild(upInp);
+      actions.appendChild(upLbl);
+
+      if (it.img) {
+        var rmImg = document.createElement("button");
+        rmImg.type = "button"; rmImg.className = "sec"; rmImg.textContent = "Retirer photo";
+        rmImg.onclick = function(){ it.img = ""; markDirty(); render(); };
+        actions.appendChild(rmImg);
+      }
+
+      var upBtn = document.createElement("button");
+      upBtn.type = "button"; upBtn.className = "sec"; upBtn.textContent = "↑"; upBtn.disabled = idx === 0;
+      upBtn.onclick = function(){ var tmp = cat.items[idx-1]; cat.items[idx-1] = cat.items[idx]; cat.items[idx] = tmp; markDirty(); render(); };
+      var dnBtn = document.createElement("button");
+      dnBtn.type = "button"; dnBtn.className = "sec"; dnBtn.textContent = "↓"; dnBtn.disabled = idx === cat.items.length - 1;
+      dnBtn.onclick = function(){ var tmp = cat.items[idx+1]; cat.items[idx+1] = cat.items[idx]; cat.items[idx] = tmp; markDirty(); render(); };
+      actions.appendChild(upBtn); actions.appendChild(dnBtn);
+
+      var hideLbl = document.createElement("label"); hideLbl.className = "chk";
+      var hideChk = document.createElement("input"); hideChk.type = "checkbox"; hideChk.checked = Boolean(it.hidden);
+      hideChk.onchange = function(){ it.hidden = this.checked; markDirty(); render(); };
+      hideLbl.appendChild(hideChk); hideLbl.appendChild(document.createTextNode("Masqué"));
+      actions.appendChild(hideLbl);
+
+      if (it.id !== "sizing-kit") {
+        var delBtn = document.createElement("button");
+        delBtn.type = "button"; delBtn.className = "danger"; delBtn.textContent = "Supprimer";
+        delBtn.onclick = function(){
+          if (confirm("Supprimer « " + (it.n || it.id) + " » du catalogue ?")) {
+            cat.items.splice(idx, 1); markDirty(); render();
+          }
+        };
+        actions.appendChild(delBtn);
+      }
+      actions.appendChild(fileInfo);
+      card.appendChild(actions);
+      listEl.appendChild(card);
+    });
+  }
+
+  document.getElementById("cfg-featured").oninput = function(){ cat.featured = this.value; markDirty(); };
+  document.getElementById("cfg-ship-label").oninput = function(){ cat.shipping.label = this.value; markDirty(); };
+  document.getElementById("cfg-ship-price").oninput = function(){ cat.shipping.price = this.value; markDirty(); };
+  document.getElementById("add-set").onclick = function(){
+    var n = "nouveau set";
+    cat.items.unshift({ id: slugify(n), k: "set", n: n, p: 35, c: cat.featured || "", d: "", img: "", hidden: false });
+    markDirty(); render();
+  };
+  document.getElementById("add-acc").onclick = function(){
+    var n = "nouvel accessoire";
+    cat.items.push({ id: slugify(n), k: "acc", n: n, p: 10, c: "", d: "", img: "", hidden: false });
+    markDirty(); render();
+  };
+  saveBtn.onclick = function(){
+    if (uploading > 0) return;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Enregistrement…";
+    fetch("/admin/api/catalog", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(cat),
+    }).then(function(r){
+      return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || "Erreur d’enregistrement."); return j; });
+    }).then(function(j){
+      cat = j.catalog;
+      clearDirty();
+      render();
+      setStatus("Catalogue enregistré et publié immédiatement sur la boutique.", "ok");
+    }).catch(function(err){
+      setStatus(err.message || "Impossible d’enregistrer le catalogue.", "err");
+    }).then(function(){
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Enregistrer le catalogue";
+    });
+  };
+  window.addEventListener("beforeunload", function(e){ if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  fetch("/admin/api/catalog").then(function(r){
+    return r.json().then(function(j){ if (!r.ok) throw new Error(j.error || "Erreur"); return j; });
+  }).then(function(j){
+    cat = j.catalog;
+    render();
+  }).catch(function(err){
+    listEl.innerHTML = "";
+    setStatus(err.message || "Impossible de charger le catalogue.", "err");
+  });
+})();
+</script></body></html>`;
 }
 
 function isStagingEnv(env) {
@@ -124,6 +602,168 @@ async function stripePaid(env, o) {
   return matchesStripeLivemode(pi, mode) && validPaymentIntentForOrder(pi, o);
 }
 
+function normalizeEmail(email) {
+  return clean(email, 120).toLowerCase();
+}
+
+async function emailKeyHash(normalizedEmail) {
+  const digest = await crypto.subtle.digest("SHA-256", enc.encode("clawlypso:email-v1:" + normalizedEmail));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function orderHasFreeSizingKit(o) {
+  return Boolean(o && Array.isArray(o.items) && o.items.some((it) => it && it.k === "set" && it.mode === "kit"));
+}
+
+async function findFreeKitEligibilityForEmail(env, rawEmail, excludeOrderId = "") {
+  const norm = normalizeEmail(rawEmail);
+  if (!norm || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(norm) || !env.ORDERS) {
+    return { hasGrantedFreeKit: false, freeKitOrderId: null, firstPaidOrderId: null, firstPaidAt: null, hasPaid: false, hash: "" };
+  }
+  const hash = await emailKeyHash(norm);
+
+  const rawUsed = await env.ORDERS.get("free_kit_used:" + hash);
+  if (rawUsed) {
+    try {
+      const used = JSON.parse(rawUsed);
+      if (used && used.orderId && used.orderId !== excludeOrderId) {
+        return {
+          hasGrantedFreeKit: true,
+          freeKitOrderId: used.orderId,
+          firstPaidOrderId: used.orderId,
+          firstPaidAt: used.grantedAt || null,
+          hasPaid: true,
+          hash,
+        };
+      }
+    } catch {
+      if (rawUsed !== excludeOrderId) {
+        return {
+          hasGrantedFreeKit: true,
+          freeKitOrderId: rawUsed,
+          firstPaidOrderId: rawUsed,
+          firstPaidAt: null,
+          hasPaid: true,
+          hash,
+        };
+      }
+    }
+  }
+
+  const rawIdx = await env.ORDERS.get("email_paid:" + hash);
+  if (rawIdx) {
+    try {
+      const idx = JSON.parse(rawIdx);
+      if (idx && typeof idx.freeKitGranted === "boolean") {
+        if (idx.freeKitGranted) {
+          const fkId = idx.freeKitOrderId || idx.orderId;
+          if (fkId && fkId !== excludeOrderId) {
+            await env.ORDERS.put("free_kit_used:" + hash, JSON.stringify({
+              orderId: fkId,
+              grantedAt: idx.paidAt || new Date().toISOString(),
+            }));
+            return {
+              hasGrantedFreeKit: true,
+              freeKitOrderId: fkId,
+              firstPaidOrderId: idx.orderId || fkId,
+              firstPaidAt: idx.paidAt || null,
+              hasPaid: true,
+              hash,
+            };
+          }
+        } else {
+          const hasOtherPaid = Boolean(idx.orderId && idx.orderId !== excludeOrderId);
+          return {
+            hasGrantedFreeKit: false,
+            freeKitOrderId: null,
+            firstPaidOrderId: hasOtherPaid ? idx.orderId : null,
+            firstPaidAt: hasOtherPaid ? (idx.paidAt || null) : null,
+            hasPaid: hasOtherPaid,
+            hash,
+          };
+        }
+      }
+    } catch {}
+  }
+
+  let firstPaid = null;
+  let firstFreeKit = null;
+  let cursor;
+  do {
+    const list = await env.ORDERS.list({ prefix: "order:", limit: 1000, cursor });
+    for (const k of list.keys) {
+      const rawOrder = await env.ORDERS.get(k.name);
+      if (!rawOrder) continue;
+      let o;
+      try { o = JSON.parse(rawOrder); } catch { continue; }
+      if (!o || o.id === excludeOrderId) continue;
+      if (o.status !== "paid" && o.status !== "shipped") continue;
+      if (normalizeEmail(o.customer && o.customer.email) !== norm) continue;
+      const oTs = Date.parse(o.paidAt || o.created || "") || 0;
+      const fpTs = firstPaid ? (Date.parse(firstPaid.paidAt || firstPaid.created || "") || 0) : Infinity;
+      if (!firstPaid || oTs < fpTs) {
+        firstPaid = o;
+      }
+      if (!o.duplicateFreeKitConflict && orderHasFreeSizingKit(o)) {
+        const fkTs = firstFreeKit ? (Date.parse(firstFreeKit.paidAt || firstFreeKit.created || "") || 0) : Infinity;
+        if (!firstFreeKit || oTs < fkTs) {
+          firstFreeKit = o;
+        }
+      }
+    }
+    cursor = list.list_complete ? undefined : list.cursor;
+  } while (cursor);
+
+  const firstPaidAt = firstPaid ? (firstPaid.paidAt || firstPaid.created || new Date().toISOString()) : null;
+  if (firstFreeKit) {
+    await env.ORDERS.put("free_kit_used:" + hash, JSON.stringify({
+      orderId: firstFreeKit.id,
+      grantedAt: firstFreeKit.paidAt || firstFreeKit.created || new Date().toISOString(),
+    }));
+  }
+  if (firstPaid) {
+    await env.ORDERS.put("email_paid:" + hash, JSON.stringify({
+      orderId: firstPaid.id,
+      paidAt: firstPaidAt,
+      freeKitGranted: Boolean(firstFreeKit),
+      freeKitOrderId: firstFreeKit ? firstFreeKit.id : null,
+    }));
+  }
+  return {
+    hasGrantedFreeKit: Boolean(firstFreeKit),
+    freeKitOrderId: firstFreeKit ? firstFreeKit.id : null,
+    firstPaidOrderId: firstPaid ? firstPaid.id : null,
+    firstPaidAt,
+    hasPaid: Boolean(firstPaid),
+    hash,
+  };
+}
+
+async function clearPendingFreeKitLockIfOwned(env, hash, orderId) {
+  if (!hash || !orderId || !env.ORDERS) return;
+  const rawLock = await env.ORDERS.get("free_kit_pending:" + hash);
+  if (!rawLock) return;
+  let lock;
+  try { lock = JSON.parse(rawLock); } catch { lock = null; }
+  if (lock && lock.orderId === orderId && typeof env.ORDERS.delete === "function") {
+    await env.ORDERS.delete("free_kit_pending:" + hash);
+  } else if (lock && lock.orderId === orderId) {
+    await env.ORDERS.put("free_kit_pending:" + hash, JSON.stringify({ released: true, orderId }));
+  }
+}
+
+async function sizingEligibility(req, env) {
+  if (!env.ORDERS) bad("La boutique n’est pas encore configurée.");
+  let b;
+  try { b = await req.json(); } catch { bad("Requête invalide."); }
+  const email = normalizeEmail(b && b.email);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    bad("Adresse e-mail invalide.");
+  }
+  const res = await findFreeKitEligibilityForEmail(env, email);
+  return json({ eligible: !res.hasGrantedFreeKit });
+}
+
 async function checkout(req, env) {
   if (!env.ORDERS || !env.STRIPE_SECRET_KEY || !env.STRIPE_PUBLISHABLE_KEY) {
     bad("La boutique n’est pas encore configurée.");
@@ -140,15 +780,19 @@ async function checkout(req, env) {
   }
   if (!Array.isArray(b.items) || !b.items.length || b.items.length > 20) bad("Ta commande est vide.");
 
+  const hasPaidSizingKitItem = b.items.some((it) => it && typeof it === "object" && it.id === "sizing-kit");
+
   // Les prix viennent TOUJOURS du catalogue du serveur, jamais du navigateur.
   const items = [];
   let sub = 0;
+  let wantsFreeKit = false;
+  let hasPaidKitSet = false;
   for (const it of b.items) {
     if (!it || typeof it !== "object") bad("Produit invalide.");
     const p = cat.items.find((x) => x.id === it.id);
-    if (!p || !p.p) bad("Produit introuvable.");
+    if (!p || !p.p || p.hidden === true) bad("Produit introuvable.");
     const line = { id: p.id, n: p.n, p: p.p, k: p.k };
-    if (p.k === "set") {
+    if (p.k === "set" || p.id === "sizing-kit") {
       if (!cat.shapes.includes(it.shape) || !cat.lengths.includes(it.len)) bad("Forme ou longueur invalide.");
       const allowedLengths =
         cat.shapeLengths && Array.isArray(cat.shapeLengths[it.shape])
@@ -158,16 +802,29 @@ async function checkout(req, env) {
       line.shape = it.shape;
       line.len = it.len;
       line.req = clean(it.req, 300);
-      if (it.mode === "has") {
-        if (!Array.isArray(it.sz) || it.sz.length !== 2) bad("Tailles invalides.");
-        line.mode = "has";
-        line.unit = it.unit === "mm" ? "mm" : "caps";
-        line.sz = it.sz.map((h) => {
-          if (!Array.isArray(h) || h.length !== 5) bad("Tailles invalides.");
-          return h.map((v) => clean(v, 5));
-        });
-        if (line.sz.flat().some((v) => !v)) bad("Renseigne tes 10 tailles.");
-      } else line.mode = "kit";
+      if (p.k === "set") {
+        if (it.mode === "has") {
+          if (!Array.isArray(it.sz) || it.sz.length !== 2) bad("Tailles invalides.");
+          line.mode = "has";
+          line.unit = it.unit === "mm" ? "mm" : "caps";
+          line.sz = it.sz.map((h) => {
+            if (!Array.isArray(h) || h.length !== 5) bad("Tailles invalides.");
+            return h.map((v) => clean(v, 5));
+          });
+          if (line.sz.flat().some((v) => !v)) bad("Renseigne tes 10 tailles.");
+        } else if (it.mode === "paid_kit") {
+          if (!hasPaidSizingKitItem) {
+            bad("Un sizing kit payant (6,00 €) doit être ajouté à ta commande pour utiliser cette option.");
+          }
+          line.mode = "paid_kit";
+          hasPaidKitSet = true;
+        } else if (it.mode === "kit") {
+          line.mode = "kit";
+          wantsFreeKit = true;
+        } else {
+          bad("Option de tailles invalide.");
+        }
+      }
     }
     items.push(line);
     sub += p.p;
@@ -176,10 +833,23 @@ async function checkout(req, env) {
   const c = b.customer || {};
   const customer = {
     name: clean(c.name, 80), email: clean(c.email, 120), phone: clean(c.phone, 20),
-    address: clean(c.address, 120), zip: clean(c.zip, 10), city: clean(c.city, 60), country: clean(c.country, 40),
+    address: clean(c.address, 120), address2: clean(c.address2, 120), zip: clean(c.zip, 10), city: clean(c.city, 60), country: clean(c.country, 40),
   };
   if (!customer.name || !customer.address || !customer.zip || !customer.city || !customer.country) bad("Complète ton adresse de livraison.");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(customer.email)) bad("Adresse e-mail invalide.");
+
+  const elig = await findFreeKitEligibilityForEmail(env, customer.email);
+  if (wantsFreeKit && elig.hasGrantedFreeKit) {
+    return json({
+      error: "Tu as déjà bénéficié de ton sizing kit offert. Tu peux renseigner directement tes tailles ou ajouter un sizing kit à ta commande.",
+      code: "FREE_KIT_INELIGIBLE",
+    }, 409);
+  }
+  const sizingKitOffer = {
+    eligibleAtCheckout: !elig.hasGrantedFreeKit,
+    choice: wantsFreeKit ? "free_kit" : (hasPaidKitSet ? "paid_kit" : "has_sizes"),
+    freeKitQty: wantsFreeKit ? 1 : 0,
+  };
 
   const ship = Number(cat.shipping.price) || 0;
   const total = Math.round((sub + ship) * 100) / 100;
@@ -254,10 +924,24 @@ async function checkout(req, env) {
                 ship,
                 customer,
                 items,
+                sizingKitOffer,
                 cgvAccepted: true,
                 cgvVersion: CURRENT_CGV_VERSION,
                 cgvAcceptedAt,
               }));
+              if (existing.customer && existing.customer.email && normalizeEmail(existing.customer.email) !== normalizeEmail(customer.email)) {
+                const prevHash = await emailKeyHash(normalizeEmail(existing.customer.email));
+                await clearPendingFreeKitLockIfOwned(env, prevHash, existing.id);
+              }
+              if (wantsFreeKit && elig.hash) {
+                await env.ORDERS.put("free_kit_pending:" + elig.hash, JSON.stringify({
+                  orderId: existing.id,
+                  paymentIntentId: existing.paymentIntentId,
+                  updatedAt: cgvAcceptedAt,
+                }));
+              } else if (elig.hash) {
+                await clearPendingFreeKitLockIfOwned(env, elig.hash, existing.id);
+              }
               if (!(await env.ORDERS.get("pi:" + existing.paymentIntentId))) {
                 await env.ORDERS.put("pi:" + existing.paymentIntentId, existing.id);
               }
@@ -277,10 +961,20 @@ async function checkout(req, env) {
                   updatedAt: cgvAcceptedAt,
                   customer,
                   items,
+                  sizingKitOffer,
                   cgvAccepted: true,
                   cgvVersion: CURRENT_CGV_VERSION,
                   cgvAcceptedAt,
                 }));
+                if (wantsFreeKit && elig.hash) {
+                  await env.ORDERS.put("free_kit_pending:" + elig.hash, JSON.stringify({
+                    orderId: existing.id,
+                    paymentIntentId: existing.paymentIntentId,
+                    updatedAt: cgvAcceptedAt,
+                  }));
+                } else if (elig.hash) {
+                  await clearPendingFreeKitLockIfOwned(env, elig.hash, existing.id);
+                }
                 if (!(await env.ORDERS.get("pi:" + existing.paymentIntentId))) {
                   await env.ORDERS.put("pi:" + existing.paymentIntentId, existing.id);
                 }
@@ -310,6 +1004,7 @@ async function checkout(req, env) {
                 canceledAt: cgvAcceptedAt,
                 canceledReason: "replaced",
               }));
+              if (elig.hash) await clearPendingFreeKitLockIfOwned(env, elig.hash, existing.id);
             } else if (livePi.status === "canceled") {
               await env.ORDERS.put("order:" + existing.id, JSON.stringify({
                 ...existing,
@@ -317,12 +1012,93 @@ async function checkout(req, env) {
                 canceledAt: cgvAcceptedAt,
                 canceledReason: "replaced",
               }));
+              if (elig.hash) await clearPendingFreeKitLockIfOwned(env, elig.hash, existing.id);
             } else {
               return json({ error: "Un paiement est déjà en cours pour cette commande. Patiente un instant ou actualise la page." }, 409);
             }
           }
         } else if (piGet.status !== 404) {
           return json({ error: "Le paiement est indisponible pour le moment." }, 502);
+        }
+      }
+    }
+  }
+
+  // Protection contre les sessions simultanées : un seul PaymentIntent pending actif avec sizing kit offert par e-mail
+  if (wantsFreeKit && elig.hash) {
+    const rawLock = await env.ORDERS.get("free_kit_pending:" + elig.hash);
+    let lock = null;
+    if (rawLock) {
+      try { lock = JSON.parse(rawLock); } catch { lock = null; }
+    }
+    if (lock && !lock.released && lock.orderId && lock.orderId !== existingOrderId) {
+      const rawOther = await env.ORDERS.get("order:" + lock.orderId);
+      if (rawOther) {
+        let other = null;
+        try { other = JSON.parse(rawOther); } catch { other = null; }
+        if (other && (other.status === "paid" || other.status === "shipped")) {
+          const checkGrant = await findFreeKitEligibilityForEmail(env, customer.email);
+          if (checkGrant.hasGrantedFreeKit) {
+            return json({
+              error: "Tu as déjà bénéficié de ton sizing kit offert. Tu peux renseigner directement tes tailles ou ajouter un sizing kit à ta commande.",
+              code: "FREE_KIT_INELIGIBLE",
+            }, 409);
+          }
+        } else if (other && other.status === "pending" && other.paymentIntentId && String(other.paymentIntentId).startsWith("pi_")) {
+          const otherPiRes = await fetch(STRIPE_PI + "/" + encodeURIComponent(other.paymentIntentId), {
+            headers: { Authorization: "Bearer " + env.STRIPE_SECRET_KEY.trim() },
+          });
+          if (otherPiRes.ok) {
+            const otherPi = await otherPiRes.json();
+            if (otherPi && matchesStripeLivemode(otherPi, stripeMode)) {
+              if (otherPi.status === "succeeded") {
+                if (validPaymentIntentForOrder(otherPi, other)) {
+                  await markOrderPaid(env, other);
+                }
+                const checkGrantAfter = await findFreeKitEligibilityForEmail(env, customer.email);
+                if (checkGrantAfter.hasGrantedFreeKit) {
+                  return json({
+                    error: "Tu as déjà bénéficié de ton sizing kit offert. Tu peux renseigner directement tes tailles ou ajouter un sizing kit à ta commande.",
+                    code: "FREE_KIT_INELIGIBLE",
+                  }, 409);
+                }
+              }
+              if (otherPi.status === "processing" || otherPi.status === "requires_confirmation" || otherPi.status === "requires_action") {
+                return json({
+                  error: "Un paiement utilisant le sizing kit offert est déjà en cours pour cette adresse e-mail. Patiente un instant ou termine-le avant de réessayer.",
+                  code: "FREE_KIT_IN_PROGRESS",
+                }, 409);
+              }
+              if (otherPi.status === "requires_payment_method") {
+                const cancelRes = await fetch(STRIPE_PI + "/" + encodeURIComponent(other.paymentIntentId) + "/cancel", {
+                  method: "POST",
+                  headers: stripeHeaders,
+                });
+                if (!cancelRes.ok) {
+                  return json({ error: "Un paiement utilisant le sizing kit offert est déjà ouvert pour cette adresse e-mail. Réessaie dans un instant." }, 409);
+                }
+                const canceledOther = await cancelRes.json();
+                if (!canceledOther || canceledOther.status !== "canceled") {
+                  return json({ error: "Un paiement utilisant le sizing kit offert est déjà ouvert pour cette adresse e-mail. Réessaie dans un instant." }, 409);
+                }
+                await env.ORDERS.put("order:" + other.id, JSON.stringify({
+                  ...other,
+                  status: "canceled",
+                  canceledAt: cgvAcceptedAt,
+                  canceledReason: "replaced_concurrent_free_kit",
+                }));
+              } else if (otherPi.status === "canceled") {
+                await env.ORDERS.put("order:" + other.id, JSON.stringify({
+                  ...other,
+                  status: "canceled",
+                  canceledAt: cgvAcceptedAt,
+                  canceledReason: "stripe_canceled",
+                }));
+              }
+            }
+          } else if (otherPiRes.status !== 404) {
+            return json({ error: "Le paiement est indisponible pour le moment." }, 502);
+          }
         }
       }
     }
@@ -362,9 +1138,17 @@ async function checkout(req, env) {
 
   await env.ORDERS.put("order:" + id, JSON.stringify({
     id, created: new Date().toISOString(), status: "pending", paymentIntentId: pi.id, checkoutToken, amountCents, total, sub, ship, customer, items,
+    sizingKitOffer,
     cgvAccepted: true, cgvVersion: CURRENT_CGV_VERSION, cgvAcceptedAt,
   }));
   await env.ORDERS.put("pi:" + pi.id, id);
+  if (wantsFreeKit && elig.hash) {
+    await env.ORDERS.put("free_kit_pending:" + elig.hash, JSON.stringify({
+      orderId: id,
+      paymentIntentId: pi.id,
+      updatedAt: cgvAcceptedAt,
+    }));
+  }
   return json({ orderId: id, clientSecret: pi.client_secret, publishableKey: env.STRIPE_PUBLISHABLE_KEY.trim(), total, checkoutToken });
 }
 
@@ -378,8 +1162,8 @@ async function confirmPay(req, env) {
   const o = JSON.parse(raw);
   if (o.status === "pending" && (await stripePaid(env, o))) {
     await markOrderPaid(env, o);
-  } else if (o.status === "paid" && o.emailPending === true) {
-    await sendOrderEmails(env, o);
+  } else if (o.status === "paid" && (o.emailPending === true || (o.duplicateFreeKitConflict === true && !o.duplicateFreeKitAlertSentAt))) {
+    await markOrderPaid(env, o);
   }
   return json({ paid: o.status === "paid" || o.status === "shipped", canceled: o.status === "canceled" });
 }
@@ -612,8 +1396,8 @@ async function stripeWebhook(req, env) {
           await ensurePiIndex(env, pi.id, o.id);
           if (o.status === "pending") {
             await markOrderPaid(env, o);
-          } else if (o.status === "paid" && o.emailPending === true) {
-            await sendOrderEmails(env, o);
+          } else if (o.status === "paid" && (o.emailPending === true || (o.duplicateFreeKitConflict === true && !o.duplicateFreeKitAlertSentAt))) {
+            await markOrderPaid(env, o);
           }
         }
       }
@@ -694,10 +1478,10 @@ function formatDeliveryBlock(o) {
   }
   const shipLabel = o.shippingLabel || "Livraison en Lettre Suivie";
   const addressHtml = hasAddress
-    ? `<p><b>${esc(c.name || "")}</b><br>${esc(c.address || "")}<br>${esc(c.zip || "")} ${esc(c.city || "")}, ${esc(c.country || "")}${c.phone ? "<br>Tél. : " + esc(c.phone) : ""}</p>`
+    ? `<p><b>${esc(c.name || "")}</b><br>${esc(c.address || "")}${c.address2 ? "<br>" + esc(c.address2) : ""}<br>${esc(c.zip || "")} ${esc(c.city || "")}, ${esc(c.country || "")}${c.phone ? "<br>Tél. : " + esc(c.phone) : ""}</p>`
     : "<p>Adresse non renseignée.</p>";
   const addressText = hasAddress
-    ? `${c.name || ""}\n${c.address || ""}\n${c.zip || ""} ${c.city || ""}, ${c.country || ""}${c.phone ? "\nTél. : " + c.phone : ""}`
+    ? `${c.name || ""}\n${c.address || ""}${c.address2 ? "\n" + c.address2 : ""}\n${c.zip || ""} ${c.city || ""}, ${c.country || ""}${c.phone ? "\nTél. : " + c.phone : ""}`
     : "Adresse non renseignée.";
   return {
     modeLabel: shipLabel,
@@ -718,22 +1502,22 @@ function buildOrderEmails(env, o) {
   const delivery = formatDeliveryBlock(o);
   const isTest = stripeSecretMode(env && env.STRIPE_SECRET_KEY) === "test";
 
-  const itemsHtml = items.map((it) => {
+  const itemsHtml = items.map((it, idx) => {
     const qty = Number(it.qty) > 0 ? Number(it.qty) : 1;
     const unitPrice = Number(it.p) || 0;
     const lineTotal = unitPrice * qty;
-    const details = lines(it).map(esc).join("<br>");
+    const details = lines(it, o, idx).map(esc).join("<br>");
     return `<div style="background:#f6f3f3;padding:10px 12px;margin:8px 0;border-left:3px solid #6d0f23">
       <div><b>${esc(it.n)}</b> · Qté : ${qty} · Prix unitaire : ${esc(eur(unitPrice))} · Total ligne : <b>${esc(eur(lineTotal))}</b></div>
       <div style="margin-top:4px;font-size:14px;color:#333">${details}</div>
     </div>`;
   }).join("");
 
-  const itemsText = items.map((it) => {
+  const itemsText = items.map((it, idx) => {
     const qty = Number(it.qty) > 0 ? Number(it.qty) : 1;
     const unitPrice = Number(it.p) || 0;
     const lineTotal = unitPrice * qty;
-    return `- ${it.n} | Qté : ${qty} | Prix unitaire : ${eur(unitPrice)} | Total : ${eur(lineTotal)}\n  ` + lines(it).join("\n  ");
+    return `- ${it.n} | Qté : ${qty} | Prix unitaire : ${eur(unitPrice)} | Total : ${eur(lineTotal)}\n  ` + lines(it, o, idx).join("\n  ");
   }).join("\n\n");
 
   const totalsHtml = `
@@ -754,6 +1538,25 @@ function buildOrderEmails(env, o) {
     ? `\nAdresse de livraison :\n${delivery.text}\n`
     : (o.deliveryMode === "pickup" ? `\n${delivery.text}\n` : "");
 
+  const hasAnyWaitingKit = !o.duplicateFreeKitConflict && items.some((it) => it && it.k === "set" && (it.mode === "kit" || it.mode === "paid_kit"));
+  const customerClosingHtml = o.duplicateFreeKitConflict
+    ? `<p style="margin-top:20px">Le sizing kit offert étant limité à une seule attribution gratuite par cliente, notre équipe te contactera par e-mail concernant tes tailles pour cette commande. Pour toute question, réponds à cet e-mail ou écris à <a href="mailto:${ADMIN_EMAIL}">${ADMIN_EMAIL}</a>.</p>`
+    : (hasAnyWaitingKit
+      ? `<p style="margin-top:20px">Dès réception de ton sizing kit, essaie tes capsules et réponds simplement à cet e-mail (ou écris à <a href="mailto:${ADMIN_EMAIL}">${ADMIN_EMAIL}</a>) pour me transmettre tes tailles.</p>`
+      : `<p style="margin-top:20px">Si tu as la moindre question, réponds simplement à cet e-mail ou écris-moi à <a href="mailto:${ADMIN_EMAIL}">${ADMIN_EMAIL}</a>.</p>`);
+  const customerClosingText = o.duplicateFreeKitConflict
+    ? `Le sizing kit offert étant limité à une seule attribution gratuite par cliente, je te contacterai concernant tes tailles. Pour toute question, réponds à cet e-mail ou écris à ${ADMIN_EMAIL}.`
+    : (hasAnyWaitingKit
+      ? `Dès réception de ton sizing kit, essaie tes capsules et réponds à cet e-mail (ou écris à ${ADMIN_EMAIL}) pour me transmettre tes tailles.`
+      : `Si tu as la moindre question, réponds à cet e-mail ou écris à ${ADMIN_EMAIL}.`);
+
+  const adminConflictHtml = o.duplicateFreeKitConflict
+    ? `<p style="background:#fdecea;border-left:4px solid #9e1b32;color:#6d0f23;padding:10px 12px;font-size:13px"><b>ANOMALIE SIZING KIT OFFERT :</b> la cliente a déjà bénéficié d’un sizing kit gratuit sur une commande antérieure (#${esc(String(o.duplicateFreeKitFirstOrderId || "").slice(-8).toUpperCase())}). <b>NE PAS AJOUTER DE 2e SIZING KIT GRATUIT au colis.</b> Paiement conservé normalement (sans remboursement automatique).</p>`
+    : "";
+  const adminConflictText = o.duplicateFreeKitConflict
+    ? `[ANOMALIE SIZING KIT OFFERT] Sizing kit gratuit déjà attribué sur #${String(o.duplicateFreeKitFirstOrderId || "").slice(-8).toUpperCase()} — NE PAS AJOUTER DE 2e SIZING KIT GRATUIT au colis. Paiement conservé.`
+    : "";
+
   const customerPayload = {
     from: EMAIL_FROM,
     to: [c.email],
@@ -768,7 +1571,7 @@ function buildOrderEmails(env, o) {
       ${itemsHtml}
       ${totalsHtml}
       ${customerDeliveryHtml}
-      <p style="margin-top:20px">Si tu as choisi le sizing kit offert ou si tu as la moindre question, réponds simplement à cet e-mail ou écris-moi à <a href="mailto:${ADMIN_EMAIL}">${ADMIN_EMAIL}</a>.</p>
+      ${customerClosingHtml}
       <p style="margin-top:16px">À très vite,<br><b>Clawlypso</b></p>
     </body></html>`,
     text: [
@@ -786,7 +1589,7 @@ function buildOrderEmails(env, o) {
       ``,
       totalsText,
       customerDeliveryText,
-      `Si tu as la moindre question, réponds à cet e-mail ou écris à ${ADMIN_EMAIL}.`,
+      customerClosingText,
       ``,
       `À très vite,`,
       `Clawlypso`,
@@ -797,9 +1600,10 @@ function buildOrderEmails(env, o) {
     from: EMAIL_FROM,
     to: [ADMIN_EMAIL],
     reply_to: c.email,
-    subject: `Nouvelle commande payée #${code} – ${c.name || "Cliente"} (${eur(Number(o.total) || 0)})`,
+    subject: `${o.duplicateFreeKitConflict ? "[ANOMALIE KIT] " : ""}Nouvelle commande payée #${code} – ${c.name || "Cliente"} (${eur(Number(o.total) || 0)})`,
     html: `<!DOCTYPE html><html lang="fr"><body style="font-family:system-ui,-apple-system,sans-serif;color:#111;max-width:620px;margin:0 auto;padding:20px;line-height:1.55">
       <h1 style="font-size:20px;margin:0 0 10px">Nouvelle commande payée #${esc(code)}</h1>
+      ${adminConflictHtml}
       ${isTest ? `<p style="background:#fff3cd;border:1px solid #ffe69c;padding:8px 10px;font-size:13px"><b>Mode test Stripe :</b> paiement de test (aucun débit réel).</p>` : ""}
       <p><b>Date :</b> ${esc(createdFr)}<br><b>Montant payé :</b> ${esc(eur(Number(o.total) || 0))}${cgvLineHtml}</p>
       <h3 style="font-size:15px;margin:16px 0 6px">Coordonnées de la cliente</h3>
@@ -812,6 +1616,7 @@ function buildOrderEmails(env, o) {
     </body></html>`,
     text: [
       `Nouvelle commande payée #${code}`,
+      adminConflictText,
       isTest ? `[MODE TEST STRIPE - paiement de test]` : "",
       `Date : ${createdFr}`,
       `Montant payé : ${eur(Number(o.total) || 0)}`,
@@ -998,19 +1803,138 @@ async function sendOrderEmails(env, o) {
   await sendSingleOrderEmail(env, o, "admin", adminPayload);
 }
 
+async function sendDuplicateFreeKitAlert(env, o) {
+  if (!o || !o.duplicateFreeKitConflict || o.duplicateFreeKitAlertSentAt) return;
+  if (areEmailsDisabled(env)) return;
+  const apiKey = typeof env.RESEND_API_KEY === "string" ? env.RESEND_API_KEY.trim() : "";
+  if (!apiKey) return;
+
+  const code = orderCode(o);
+  const firstCode = String(o.duplicateFreeKitFirstOrderId || "").slice(-8).toUpperCase() || "INCONNUE";
+  const c = o.customer || {};
+  const payload = {
+    from: EMAIL_FROM,
+    to: [ADMIN_EMAIL],
+    subject: `ALERTE ANOMALIE – Double sizing kit offert détecté (#${code})`,
+    html: `<!DOCTYPE html><html lang="fr"><body style="font-family:system-ui,-apple-system,sans-serif;color:#111;max-width:620px;margin:0 auto;padding:20px;line-height:1.55">
+      <h1 style="font-size:20px;color:#6d0f23;margin:0 0 12px">Alerte anomalie – Double sizing kit offert (#${esc(code)})</h1>
+      <p>Deux commandes payées avec demande de <b>sizing kit offert</b> ont été confirmées quasi simultanément pour la même adresse e-mail :</p>
+      <ul>
+        <li><b>Commande ayant conservé l’offre :</b> #${esc(firstCode)}</li>
+        <li><b>Seconde commande en anomalie :</b> #${esc(code)} (${esc(eur(Number(o.total) || 0))})</li>
+        <li><b>Cliente :</b> ${esc(c.name || "")} (${esc(c.email || "")})</li>
+      </ul>
+      <p style="background:#fdecea;border-left:4px solid #9e1b32;padding:10px 12px"><b>Action à suivre :</b><br>1. <b>Ne pas préparer ni ajouter de 2e sizing kit gratuit</b> dans le colis #${esc(code)}.<br>2. Le paiement de la commande #${esc(code)} reste enregistré normalement (aucun remboursement automatique n’a été déclenché).<br>3. Contacte la cliente si nécessaire pour obtenir ses tailles ou lui proposer un sizing kit payant à 6,00 €.</p>
+    </body></html>`,
+    text: [
+      `ALERTE ANOMALIE - Double sizing kit offert (#${code})`,
+      ``,
+      `Deux commandes payées avec sizing kit offert ont été confirmées pour la même adresse e-mail :`,
+      `- Commande ayant conservé l'offre : #${firstCode}`,
+      `- Seconde commande en anomalie : #${code} (${eur(Number(o.total) || 0)})`,
+      `- Cliente : ${c.name || ""} (${c.email || ""})`,
+      ``,
+      `Action à suivre :`,
+      `1. NE PAS préparer ni ajouter de 2e sizing kit gratuit dans le colis #${code}.`,
+      `2. Le paiement de la commande #${code} est conservé normalement (pas de remboursement automatique).`,
+      `3. Contacte la cliente pour ses tailles.`,
+    ].join("\n"),
+  };
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const r = await fetch(RESEND_API, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + apiKey,
+        "Content-Type": "application/json",
+        "Idempotency-Key": "dup-kit-alert-" + o.id,
+      },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    if (r.ok) {
+      await r.text().catch(() => "");
+      const rawLatest = await env.ORDERS.get("order:" + o.id);
+      if (rawLatest) {
+        const cur = JSON.parse(rawLatest);
+        cur.duplicateFreeKitAlertSentAt = new Date().toISOString();
+        await env.ORDERS.put("order:" + cur.id, JSON.stringify(cur));
+        Object.assign(o, cur);
+      }
+    } else {
+      const errText = await r.text().catch(() => "");
+      console.error("Duplicate kit alert Resend error", o.id, r.status, errText);
+    }
+  } catch (err) {
+    console.error("Duplicate kit alert fetch error", o.id, err && err.message ? err.message : String(err));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function markOrderPaid(env, o) {
   const rawLatest = await env.ORDERS.get("order:" + o.id);
   const latest = rawLatest ? JSON.parse(rawLatest) : o;
   if (latest.status === "pending") {
+    const paidAt = new Date().toISOString();
+    const elig = await findFreeKitEligibilityForEmail(env, latest.customer && latest.customer.email, latest.id);
+    const hasFreeKit = orderHasFreeSizingKit(latest);
+    const isDuplicateFreeKit = Boolean(
+      hasFreeKit &&
+      elig.hasGrantedFreeKit &&
+      elig.freeKitOrderId &&
+      elig.freeKitOrderId !== latest.id
+    );
+
     latest.status = "paid";
-    latest.paidAt = new Date().toISOString();
+    latest.paidAt = paidAt;
     latest.emailPending = true;
+    if (isDuplicateFreeKit) {
+      latest.duplicateFreeKitConflict = true;
+      latest.duplicateFreeKitFirstOrderId = elig.freeKitOrderId;
+      latest.duplicateFreeKitDetectedAt = paidAt;
+    }
+
     await env.ORDERS.put("order:" + latest.id, JSON.stringify(latest));
+
+    if (elig.hash) {
+      if (hasFreeKit && !isDuplicateFreeKit) {
+        await env.ORDERS.put("free_kit_used:" + elig.hash, JSON.stringify({
+          orderId: latest.id,
+          grantedAt: paidAt,
+        }));
+        await env.ORDERS.put("email_paid:" + elig.hash, JSON.stringify({
+          orderId: elig.firstPaidOrderId || latest.id,
+          paidAt: elig.firstPaidAt || paidAt,
+          freeKitGranted: true,
+          freeKitOrderId: latest.id,
+        }));
+      } else if (!elig.hasPaid) {
+        await env.ORDERS.put("email_paid:" + elig.hash, JSON.stringify({
+          orderId: latest.id,
+          paidAt,
+          freeKitGranted: false,
+          freeKitOrderId: null,
+        }));
+      }
+      await clearPendingFreeKitLockIfOwned(env, elig.hash, latest.id);
+    }
   }
   Object.assign(o, latest);
   if (o.status === "paid" && o.emailPending === true) {
     await sendOrderEmails(env, o);
   }
+  if ((o.status === "paid" || o.status === "shipped") && o.duplicateFreeKitConflict === true && !o.duplicateFreeKitAlertSentAt) {
+    await sendDuplicateFreeKitAlert(env, o);
+  }
+}
+
+function adminDuplicateKitNotice(o) {
+  if (!o || !o.duplicateFreeKitConflict) return "";
+  const firstCode = String(o.duplicateFreeKitFirstOrderId || "").slice(-8).toUpperCase() || "antérieure";
+  return `<p class="em em-err"><b>ANOMALIE SIZING KIT OFFERT :</b> un sizing kit gratuit a déjà été attribué sur #${esc(firstCode)}. <b>Ne pas ajouter de 2e sizing kit gratuit au colis</b> (paiement conservé sans remboursement automatique).</p>`;
 }
 
 function adminEmailNotice(o) {
@@ -1048,11 +1972,32 @@ function authed(req, env) {
   return d === 0;
 }
 
-function lines(it) {
-  if (it.k !== "set") return ["Accessoire"];
+function lines(it, o = null, itemIdx = -1) {
+  if (it.k !== "set") {
+    if (it.shape && it.len) {
+      const l = [it.shape + " · " + it.len.toLowerCase()];
+      if (it.req) l.push("Demande : " + it.req);
+      return l;
+    }
+    return ["Accessoire"];
+  }
   const l = [it.shape + " · " + it.len.toLowerCase()];
-  if (it.mode === "kit") l.push("SIZING KIT OFFERT à ajouter au colis (tailles à recevoir ensuite)");
-  else {
+  if (it.mode === "kit") {
+    if (o && o.duplicateFreeKitConflict) {
+      l.push("ANOMALIE – Sizing kit offert déjà utilisé (NE PAS ajouter de 2e sizing kit gratuit au colis ; tailles à vérifier)");
+    } else {
+      const firstKitIdx = o && Array.isArray(o.items)
+        ? o.items.findIndex((x) => x && x.k === "set" && x.mode === "kit")
+        : -1;
+      if (itemIdx > -1 && firstKitIdx > -1 && itemIdx > firstKitIdx) {
+        l.push("Tailles à recevoir via le sizing kit offert de cette commande (1 seul sizing kit gratuit inclus)");
+      } else {
+        l.push("SIZING KIT OFFERT (1 seul par cliente) à ajouter au colis (tailles à recevoir ensuite)");
+      }
+    }
+  } else if (it.mode === "paid_kit") {
+    l.push("SIZING KIT PAYANT (6,00 €) inclus dans la commande — tailles à recevoir ensuite");
+  } else {
     l.push("Tailles en " + (it.unit === "mm" ? "millimètres" : "numéros de capsules"));
     it.sz.forEach((h, i) => l.push((i ? "Main droite : " : "Main gauche : ") + h.join(" · ") + "  (pouce · index · majeur · annulaire · auriculaire)"));
   }
@@ -1294,6 +2239,52 @@ async function admin(req, env, url) {
   if (!authed(req, env)) return new Response("Mot de passe requis", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Claw Lypso", charset="UTF-8"' } });
   if (!env.ORDERS) return new Response("Espace KV « ORDERS » non relié.", { status: 500 });
 
+  if (url.pathname === "/admin/catalogue" && req.method === "GET") {
+    return new Response(renderCatalogAdminPage(isStagingEnv(env)), {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" },
+    });
+  }
+
+  if (url.pathname === "/admin/api/catalog" && req.method === "GET") {
+    const cat = await catalog(env, req);
+    return json({ catalog: cat });
+  }
+
+  if (url.pathname === "/admin/api/catalog" && req.method === "POST") {
+    if (req.headers.get("origin") !== url.origin) return json({ error: "Refusé." }, 403);
+    let body;
+    try { body = await req.json(); } catch { bad("Requête invalide."); }
+    const fallback = await baseCatalog(env, req);
+    const cleaned = validateCatalogInput(body, fallback);
+    await env.ORDERS.put("catalog:data", JSON.stringify(cleaned));
+    return json({ ok: true, catalog: cleaned });
+  }
+
+  if (url.pathname === "/admin/api/media" && req.method === "POST") {
+    if (req.headers.get("origin") !== url.origin) return json({ error: "Refusé." }, 403);
+    let body;
+    try { body = await req.json(); } catch { bad("Requête invalide."); }
+    const dataUrl = typeof body?.dataUrl === "string" ? body.dataUrl : "";
+    const m = dataUrl.match(/^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) bad("Format d’image invalide (WebP, JPEG ou PNG uniquement).");
+    const declaredMime = m[1];
+    const b64 = m[2];
+    if (b64.length > Math.ceil(MAX_MEDIA_BYTES * 1.4)) bad("Image trop volumineuse (max 2 Mo après compression).");
+    let bin;
+    try { bin = atob(b64); } catch { bad("Image invalide."); }
+    if (!bin.length || bin.length > MAX_MEDIA_BYTES) bad("Image trop volumineuse (max 2 Mo après compression).");
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const sniffed = sniffImageMime(bytes);
+    if (!sniffed || !["image/webp", "image/jpeg", "image/png"].includes(sniffed)) {
+      bad("Contenu d’image invalide (WebP, JPEG ou PNG requis).");
+    }
+    const contentType = sniffed || declaredMime;
+    const id = crypto.randomUUID().toLowerCase();
+    await env.ORDERS.put("img:" + id, bytes, { metadata: { contentType } });
+    return json({ id, url: "/api/media/" + id, contentType, sizeBytes: bytes.length });
+  }
+
   if (req.method === "POST" && url.pathname === "/admin/ship") {
     if (req.headers.get("origin") !== url.origin) return new Response("Refusé", { status: 403 });
     const id = (await req.formData()).get("id");
@@ -1343,12 +2334,13 @@ async function admin(req, env, url) {
     ? `<p class="em em-err"><b>Action refusée :</b> cette commande est intégralement remboursée et ne peut pas être marquée comme expédiée.</p>`
     : "";
   const cards = orders.map((o) => `<section class="o ${esc(o.status)}${o.refundStatus === "full" ? " refunded" : ""}">
-<h2>#${esc(o.id.slice(-8).toUpperCase())} · ${esc(orderStatusLabel(o))}${o.refundStatus === "full" ? " · REMBOURSÉE" : (o.refundStatus === "partial" ? " · Remboursement partiel" : "")}</h2>
+<h2>#${esc(o.id.slice(-8).toUpperCase())} · ${esc(orderStatusLabel(o))}${o.refundStatus === "full" ? " · REMBOURSÉE" : (o.refundStatus === "partial" ? " · Remboursement partiel" : "")}${o.duplicateFreeKitConflict ? " · ANOMALIE KIT" : ""}</h2>
 <p class="d">${esc(new Date(o.created).toLocaleString("fr-FR", { timeZone: "Europe/Paris" }))} · total ${eur(o.total)} (dont livraison ${eur(o.ship)})${o.cgvVersion ? ` · CGV v${esc(o.cgvVersion)} acceptées${o.cgvAcceptedAt ? " le " + esc(new Date(o.cgvAcceptedAt).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })) : ""}` : ""}</p>
+${adminDuplicateKitNotice(o)}
 ${adminRefundNotice(o)}
 ${adminEmailNotice(o)}
-<p><b>${esc(o.customer.name)}</b><br>${esc(o.customer.address)}<br>${esc(o.customer.zip)} ${esc(o.customer.city)}, ${esc(o.customer.country)}<br>${esc(o.customer.email)}${o.customer.phone ? " · " + esc(o.customer.phone) : ""}</p>
-${o.items.map((it) => `<div class="it"><b>${esc(it.n)}</b> – ${eur(it.p)}<br>${lines(it).map(esc).join("<br>")}</div>`).join("")}
+<p><b>${esc(o.customer.name)}</b><br>${esc(o.customer.address)}${o.customer.address2 ? "<br>" + esc(o.customer.address2) : ""}<br>${esc(o.customer.zip)} ${esc(o.customer.city)}, ${esc(o.customer.country)}<br>${esc(o.customer.email)}${o.customer.phone ? " · " + esc(o.customer.phone) : ""}</p>
+${o.items.map((it, idx) => `<div class="it"><b>${esc(it.n)}</b> – ${eur(it.p)}<br>${lines(it, o, idx).map(esc).join("<br>")}</div>`).join("")}
 ${o.status === "paid" && o.refundStatus !== "full" ? `<form method="post" action="/admin/ship"><input type="hidden" name="id" value="${esc(o.id)}"><button>Marquer comme expédiée</button></form>` : ""}
 </section>`).join("") || "<p>Aucune commande pour l’instant.</p>";
 
@@ -1373,8 +2365,8 @@ ${w.status !== "closed" ? `<form method="post" action="/admin/withdrawal/close">
     : "";
 
   return new Response(`<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${staging ? "[STAGING] " : ""}Commandes – Claw Lypso</title>
-<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}.stg{background:#fff8e1;border:2px solid #b26a00;color:#6d4100;padding:12px 14px;margin:0 0 20px;font-size:14px}.o{border:1px solid #ddd;padding:14px;margin:14px 0}.o.paid{border:2px solid #6d0f23}.o.refunded{border:2px solid #9e1b32;background:#fdf6f7}.o.shipped{opacity:.6}.o.pending{background:#faf5f5}h2{font-size:16px;margin:0}.d{color:#666;font-size:14px}.it{background:#f6f3f3;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}.em{padding:8px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.em-err{background:#fdecea;border-left:3px solid #9e1b32;color:#6d0f23}.em-warn{background:#fff8e1;border-left:3px solid #b26a00;color:#6d4100}button{padding:10px 14px;background:#000;color:#fff;border:0;cursor:pointer}hr{border:0;border-top:1px solid #ddd;margin:32px 0 24px}</style></head>
-<body>${stagingBanner}${errBanner}<h1>Commandes (les 25 dernières)</h1>${cards}<hr><h1>Demandes de rétractation (les 25 dernières)</h1>${wCards}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 16px;color:#111}h1{font-size:22px}.nav{display:flex;gap:8px;margin:0 0 18px;border-bottom:1px solid #ddd;padding-bottom:12px;flex-wrap:wrap}.nav a{padding:8px 14px;text-decoration:none;color:#111;border:1px solid #ccc;font-size:14px;font-weight:600}.nav a.on{background:#111;color:#fff;border-color:#111}.stg{background:#fff8e1;border:2px solid #b26a00;color:#6d4100;padding:12px 14px;margin:0 0 20px;font-size:14px}.o{border:1px solid #ddd;padding:14px;margin:14px 0}.o.paid{border:2px solid #6d0f23}.o.refunded{border:2px solid #9e1b32;background:#fdf6f7}.o.shipped{opacity:.6}.o.pending{background:#faf5f5}h2{font-size:16px;margin:0}.d{color:#666;font-size:14px}.it{background:#f6f3f3;padding:8px 10px;margin:8px 0;overflow-wrap:anywhere}.em{padding:8px 10px;margin:8px 0;font-size:13px;overflow-wrap:anywhere}.em-err{background:#fdecea;border-left:3px solid #9e1b32;color:#6d0f23}.em-warn{background:#fff8e1;border-left:3px solid #b26a00;color:#6d4100}button{padding:10px 14px;background:#000;color:#fff;border:0;cursor:pointer}hr{border:0;border-top:1px solid #ddd;margin:32px 0 24px}</style></head>
+<body>${stagingBanner}<nav class="nav"><a href="/admin" class="on">Commandes &amp; Rétractations</a><a href="/admin/catalogue">Catalogue &amp; Photos</a><a href="/" target="_blank" rel="noopener">Voir la boutique ↗</a></nav>${errBanner}<h1>Commandes (les 25 dernières)</h1>${cards}<hr><h1>Demandes de rétractation (les 25 dernières)</h1>${wCards}</body></html>`, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
 }
 
 
